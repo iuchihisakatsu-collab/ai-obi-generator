@@ -1,88 +1,52 @@
 // app/components/controls/ControlPanel.tsx
 'use client';
 
-import { MouseEvent, useEffect, useRef, useState } from 'react';
+import { type FormEvent, type MouseEvent, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { TRADITIONAL_COLORS } from '../../lib/constants';
+import { IROLAB_NAME, IROLAB_URL, TRADITIONAL_COLORS } from '../../lib/constants';
 import { type ItemType } from '../preview/PreviewArea';
 
 interface ControlPanelProps {
-  creationMode: 'ai' | 'geometric';
-  setCreationMode: (mode: 'ai' | 'geometric') => void;
   itemType: ItemType;
-  setItemType: (type: ItemType) => void;
-  
-  aiStyle: string;
-  setAiStyle: (val: string) => void;
-  tasteMode?: string;
-  setTasteMode?: (val: string) => void;
-
-  selectedArtist: string;
-  setSelectedArtist: (artist: string) => void;
+  tasteMode: string;
+  setTasteMode: (val: string) => void;
   motif: string;
   setMotif: (val: string) => void;
-  motif2: string;
-  setMotif2: (val: string) => void;
-  
   selectedTags: string[];
   setSelectedTags: (tags: string[]) => void;
   setImageUrl: (url: string) => void;
   setBlobUrl: (url: string) => void;
-
   patternScale: 'small' | 'medium' | 'large';
   setPatternScale: (scale: 'small' | 'medium' | 'large') => void;
-  
   selectedColors: typeof TRADITIONAL_COLORS;
   setSelectedColors: (colors: typeof TRADITIONAL_COLORS) => void;
-  handleColorToggle: (col: typeof TRADITIONAL_COLORS[0]) => void;
+  handleColorToggle: (col: (typeof TRADITIONAL_COLORS)[0]) => void;
   showColorPalette: boolean;
   setShowColorPalette: (val: boolean) => void;
   density: string;
   setDensity: (val: string) => void;
-  geoPatternType: 'plain' | 'stripe' | 'dot' | 'grid' | 'gingham' | 'checker';
-  setGeoPatternType: (val: 'plain' | 'stripe' | 'dot' | 'grid' | 'gingham' | 'checker') => void;
-  stripeDir: 'vertical' | 'horizontal' | 'diagonal';
-  setStripeDir: (val: 'vertical' | 'horizontal' | 'diagonal') => void;
-  dotLayout: 'staggered' | 'grid';
-  setDotLayout: (val: 'staggered' | 'grid') => void;
-  dotRadius: number;
-  setDotRadius: (val: number) => void;
-  gapWidth: number;
-  setGapWidth: (val: number) => void;
-  lineWidth: number;
-  setLineWidth: (val: number) => void;
-  geoBgColor: string;
-  setGeoBgColor: (val: string) => void;
-  geoPatternColor: string;
-  setGeoPatternColor: (val: string) => void;
-  showGeoPaletteFor: 'bg' | 'pattern' | null;
-  setShowGeoPaletteFor: (val: 'bg' | 'pattern' | null) => void;
   agreed: boolean;
   setAgreed: (val: boolean) => void;
   errorMsg: string;
   loading: boolean;
-  loadingEngine?: 'flux' | 'openai' | null;
-  generatingMode?: 'flux' | 'openai_free' | 'openai_premium' | null;
-  remainingCount?: number;
-  remainingFlux?: number;
-  remainingOpenAI?: number;
-  ticketRemaining?: number | null;
+  generatingMode: 'flux' | 'openai_free' | 'openai_premium' | null;
+  remainingFlux: number;
+  remainingOpenAI: number;
+  ticketRemaining: number | null;
   loadingStep: number;
   handleGenerate: (engineType: 'flux' | 'openai_free' | 'openai_premium') => void;
   imageUrl: string;
   patternTitle: string;
   setPatternTitle: (val: string) => void;
-  serialNumber: string;
   handleDownloadOriginal: () => void;
   handleOrderClick: (e: MouseEvent<HTMLAnchorElement>) => void;
   premiumCode: string;
   setPremiumCode: (val: string) => void;
   premiumStatusMsg: string;
-  referenceImageUrl?: string;
-  setReferenceImageUrl?: (url: string) => void;
-  arrangeMode?: 'faithful' | 'stylized' | 'creative';
-  setArrangeMode?: (mode: 'faithful' | 'stylized' | 'creative') => void;
-  
+  referenceImageUrl: string;
+  setReferenceImageUrl: (url: string) => void;
+  arrangeMode: 'faithful' | 'stylized' | 'creative';
+  setArrangeMode: (mode: 'faithful' | 'stylized' | 'creative') => void;
   onOpenPolicy: () => void;
 }
 
@@ -93,14 +57,6 @@ const TASTE_MODES = [
   { id: 'mode', title: '辛口・モード', desc: '幾何学・バウハウス・ソリッド' },
 ];
 
-const LOADING_STEPS = [
-  '入力されたテーマから、図案の骨格を組み立てています...',
-  'モチーフの配置と角度を計算しています...',
-  '色と質感をピクセル単位で緻密に描き込んでいます...',
-  '全体のバランスと発色を整えています...',
-  '最終仕上げ中。まもなく完成します...',
-];
-
 const RECIPES = [
   {
     id: 'piano_cat',
@@ -108,7 +64,7 @@ const RECIPES = [
     motif: '黒猫、ピアノの鍵盤、月、椿',
     tags: ['大正ロマン', '水彩画'],
     colors: ['漆黒', '真紅'],
-    image: '/sample_piano_cat.png' 
+    image: '/sample_piano_cat.png',
   },
   {
     id: 'cafe',
@@ -116,7 +72,7 @@ const RECIPES = [
     motif: 'メロンソーダ、さくらんぼ、ステンドグラス',
     tags: ['昭和レトロ', 'ペン画'],
     colors: ['翡翠', '朱色'],
-    image: '/sample_cafe.png'
+    image: '/sample_cafe.png',
   },
   {
     id: 'antique',
@@ -124,39 +80,81 @@ const RECIPES = [
     motif: '白うさぎ、ブラックベリー、時計、鍵',
     tags: ['アンティーク', '木版画', 'モリス風'],
     colors: ['銀鼠', '葡萄色'],
-    image: '/sample_antique.png'
+    image: '/sample_antique.png',
   },
   {
     id: 'hokusai_cat',
     title: '波間に遊ぶ黒白猫',
     motif: '黒白の猫、濃淡の青い波、白い泡の点描',
-    tags: ['浮世絵風', '和モダン', '北斎風', '猫', '波・雲'],
-    colors: ['鳥の子色', '瑠璃色'],
-    image: '/sample_hokusai_cat.png'
-  }
+    tags: ['浮世絵', '和モダン', '北斎風', '猫', '波・雲'],
+    colors: ['鳥の子', '瑠璃'],
+    image: '/sample_hokusai_cat.png',
+  },
 ];
 
 const TAG_CATEGORIES = [
   {
     category: '和の美術・古典様式',
-    tags: ['浮世絵', '鳥獣戯画風', '狩野派・障壁画', '光琳・琳派', '若冲風', '北斎風', '広重風', '江戸小紋', '有職文様', '更紗（バティック）', '夢二浪漫', '大正ロマン', '昭和レトロ', '和モダン']
+    tags: [
+      '浮世絵',
+      '鳥獣戯画風',
+      '狩野派・障壁画',
+      '光琳・琳派',
+      '若冲風',
+      '北斎風',
+      '広重風',
+      '江戸小紋',
+      '有職文様',
+      '更紗（バティック）',
+      '夢二浪漫',
+      '大正ロマン',
+      '昭和レトロ',
+      '和モダン',
+    ],
   },
   {
     category: '西洋・工芸様式',
-    tags: ['モリス風', 'ガレ風', 'ミュシャ風', 'アール・ヌーヴォー', 'アール・デコ', 'トワルドジュイ', '北欧風', 'アンティーク']
+    tags: [
+      'モリス風',
+      'ガレ風',
+      'ミュシャ風',
+      'アール・ヌーヴォー',
+      'アール・デコ',
+      'トワルドジュイ',
+      '北欧風',
+      'アンティーク',
+    ],
   },
   {
     category: '墨絵・染織・画材技法',
-    tags: ['墨絵・水墨画', '墨線画（白描）', '友禅ぼかし', '江戸型染め', '絞り染め・辻が花風', 'ろうけつ染め', '日本画・岩絵具', '蒔絵・漆芸風', '木版画', '銅版画・エッチング', '水彩画', 'ペン画', '切り絵・影絵', 'ステンドグラス', 'リソグラフ風', '西陣織・金襴風', '刺繍風']
+    tags: [
+      '墨絵・水墨画',
+      '墨線画（白描）',
+      '友禅ぼかし',
+      '江戸型染め',
+      '絞り染め・辻が花風',
+      'ろうけつ染め',
+      '日本画・岩絵具',
+      '蒔絵・漆芸風',
+      '木版画',
+      '銅版画・エッチング',
+      '水彩画',
+      'ペン画',
+      '切り絵・影絵',
+      'ステンドグラス',
+      'リソグラフ風',
+      '西陣織・金襴風',
+      '刺繍風',
+    ],
   },
   {
     category: '人気モチーフ',
-    tags: ['猫', '兎', '鳥', '金魚・鯉', '蝶', '椿', '桜', '菊', '薔薇', '百合', '鍵盤', '幾何学', '波・雲']
+    tags: ['猫', '兎', '鳥', '金魚・鯉', '蝶', '椿', '桜', '菊', '薔薇', '百合', '鍵盤', '幾何学', '波・雲'],
   },
   {
     category: '配色・トーン',
-    tags: ['くすみカラー', 'パステル', 'ビビッド', '渋め・粋', 'セピア', 'モノトーン', '金銀彩アクセント']
-  }
+    tags: ['くすみカラー', 'パステル', 'ビビッド', '渋め・粋', 'セピア', 'モノトーン', '金銀彩アクセント'],
+  },
 ];
 
 async function resizeImageFileToDataUrl(file: File, maxDim = 1024, quality = 0.88): Promise<string> {
@@ -193,51 +191,57 @@ async function resizeImageFileToDataUrl(file: File, maxDim = 1024, quality = 0.8
 }
 
 export default function ControlPanel({
-  creationMode, setCreationMode,
-  itemType, setItemType,
-  aiStyle, setAiStyle,
-  tasteMode = 'katazome', setTasteMode,
-  selectedArtist, setSelectedArtist,
-  motif, setMotif, motif2, setMotif2,
-  
-  selectedTags, setSelectedTags,
-  setImageUrl, setBlobUrl,
-  patternScale, setPatternScale,
-  
-  selectedColors, setSelectedColors, handleColorToggle,
-  showColorPalette, setShowColorPalette,
-  density, setDensity,
-  geoPatternType, setGeoPatternType,
-  stripeDir, setStripeDir, dotLayout, setDotLayout,
-  dotRadius, setDotRadius, gapWidth, setGapWidth, lineWidth, setLineWidth,
-  geoBgColor, setGeoBgColor, geoPatternColor, setGeoPatternColor,
-  showGeoPaletteFor, setShowGeoPaletteFor,
-  agreed, setAgreed, errorMsg,
-  loading, loadingEngine, generatingMode,
-  remainingCount, remainingFlux, remainingOpenAI, ticketRemaining,
-  loadingStep, handleGenerate,
-  imageUrl, patternTitle, setPatternTitle, serialNumber,
-  handleDownloadOriginal, handleOrderClick,
-  premiumCode, setPremiumCode, premiumStatusMsg,
+  itemType,
+  tasteMode = 'katazome',
+  setTasteMode,
+  motif,
+  setMotif,
+  selectedTags,
+  setSelectedTags,
+  setImageUrl,
+  setBlobUrl,
+  patternScale,
+  setPatternScale,
+  selectedColors,
+  setSelectedColors,
+  handleColorToggle,
+  showColorPalette,
+  setShowColorPalette,
+  density,
+  setDensity,
+  agreed,
+  setAgreed,
+  errorMsg,
+  loading,
+  generatingMode,
+  remainingFlux,
+  remainingOpenAI,
+  ticketRemaining,
+  loadingStep,
+  handleGenerate,
+  imageUrl,
+  patternTitle,
+  setPatternTitle,
+  handleDownloadOriginal,
+  handleOrderClick,
+  premiumCode,
+  setPremiumCode,
+  premiumStatusMsg,
   referenceImageUrl = '',
   setReferenceImageUrl,
   arrangeMode = 'faithful',
   setArrangeMode,
   onOpenPolicy,
 }: ControlPanelProps) {
-
   const [analyzingPhoto, setAnalyzingPhoto] = useState(false);
   const [refModalOpen, setRefModalOpen] = useState(false);
   const [refPreviewDataUrl, setRefPreviewDataUrl] = useState<string>('');
   const [refModalAgreed, setRefModalAgreed] = useState<boolean>(false);
   const [mounted, setMounted] = useState<boolean>(false);
-  useEffect(() => { setMounted(true); }, []);
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
   const [showCodeInput, setShowCodeInput] = useState(false);
   const [inputCodeValue, setInputCodeValue] = useState(premiumCode || '');
   const [codeAppliedSuccess, setCodeAppliedSuccess] = useState(false);
-
-  const currentTaste = tasteMode || 'katazome';
 
   const [publishToGallery, setPublishToGallery] = useState(false);
   const [gallerySns, setGallerySns] = useState<'instagram' | 'x'>('instagram');
@@ -245,11 +249,50 @@ export default function ControlPanel({
   const [isPublishing, setIsPublishing] = useState(false);
   const [publishSuccess, setPublishSuccess] = useState(false);
 
+  const advancedSectionRef = useRef<HTMLDivElement>(null);
+  const prevItemTypeRef = useRef<ItemType>(itemType);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   useEffect(() => {
     if (premiumCode) {
       setInputCodeValue(premiumCode);
     }
   }, [premiumCode]);
+
+  // 新しい画像に切り替わったらギャラリー公開状態をリセットして再公開できるようにする
+  useEffect(() => {
+    setPublishSuccess(false);
+    setPublishToGallery(false);
+  }, [imageUrl]);
+
+  // Escキーで写真参照モーダルを閉じる
+  useEffect(() => {
+    if (!refModalOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setRefModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [refModalOpen]);
+
+  useEffect(() => {
+    if (prevItemTypeRef.current === itemType) return;
+    prevItemTypeRef.current = itemType;
+    if (itemType === 'kimono') {
+      setDensity('四方柄（天地無用）');
+    } else if (itemType === 'hanhaba' || itemType === 'textile') {
+      setDensity('一方向（上向き）');
+    } else {
+      setDensity('ワンポイント柄（中央主役）');
+    }
+  }, [itemType, setDensity]);
+
+  const currentTaste = tasteMode || 'katazome';
 
   const handlePublishToGallery = async () => {
     if (!imageUrl) return;
@@ -267,7 +310,7 @@ export default function ControlPanel({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          imageUrl: imageUrl, // 40cm角の元データ
+          imageUrl: imageUrl,
           title: patternTitle,
           author: formattedAuthor,
           authorSns: formattedAuthor ? gallerySns : '',
@@ -282,14 +325,14 @@ export default function ControlPanel({
       } else {
         alert('エラーが発生しました: ' + (data.error || '不明なエラー'));
       }
-    } catch (err) {
+    } catch {
       alert('通信エラーが発生しました。');
     } finally {
       setIsPublishing(false);
     }
   };
 
-  const handleApplyCode = (e?: React.FormEvent) => {
+  const handleApplyCode = (e?: FormEvent) => {
     if (e) e.preventDefault();
     const trimmed = inputCodeValue.trim();
     if (!trimmed) return;
@@ -310,13 +353,11 @@ export default function ControlPanel({
     }
   };
 
-  const handleRecipeSelect = (recipe: typeof RECIPES[0]) => {
+  const handleRecipeSelect = (recipe: (typeof RECIPES)[0]) => {
     setMotif(recipe.motif);
     setSelectedTags(recipe.tags);
-    
-    const newColors = TRADITIONAL_COLORS.filter(c => recipe.colors.includes(c.name.split(' ')[0]));
+    const newColors = TRADITIONAL_COLORS.filter((c) => recipe.colors.includes(c.name.split(' ')[0]));
     setSelectedColors(newColors);
-    
     setPatternTitle(recipe.title);
     setImageUrl(recipe.image);
     setBlobUrl(recipe.image);
@@ -369,30 +410,25 @@ export default function ControlPanel({
 
   const handleConfirmReferenceModal = () => {
     if (!refPreviewDataUrl || !refModalAgreed) return;
-    setReferenceImageUrl?.(refPreviewDataUrl);
+    setReferenceImageUrl(refPreviewDataUrl);
     setRefModalOpen(false);
     if (!hasValidCode) {
       setShowCodeInput(true);
     }
   };
 
-  const prevItemTypeRef = useRef<ItemType>(itemType);
-  useEffect(() => {
-    if (prevItemTypeRef.current === itemType) return;
-    prevItemTypeRef.current = itemType;
-    if (itemType === 'kimono') {
-      setDensity('四方柄（天地無用）');
-    } else if (itemType === 'hanhaba' || itemType === 'textile') {
-      setDensity('一方向（上向き）');
-    } else {
-      setDensity('ワンポイント柄（中央主役）');
-    }
-  }, [itemType, setDensity]);
+  const handleOpenAndScrollToAdvanced = () => {
+    setIsAdvancedOpen(true);
+    setTimeout(() => {
+      advancedSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+  };
 
   const finalTitle = patternTitle.trim() || '（無題）';
-  const colorSummary = selectedColors.length > 0 ? selectedColors.map((c) => c.name.split(' ')[0]).join('・') : '自由配色';
-  const shareText = `「妄想小紋図案帖」で柄のアイデアを試してみました。\n作品名：『${finalTitle}』\n配色：${colorSummary}\n#妄想きもの図案帳 #ゴフクヤサン`;
-  const currentUrl = typeof window !== 'undefined' ? window.location.href : 'https://store.gofukuyasan.com/';
+  const colorSummary =
+    selectedColors.length > 0 ? selectedColors.map((c) => c.name.split(' ')[0]).join('・') : '自由配色';
+  const shareText = `「妄想きもの図案帳」で柄のアイデアを試してみました。\n作品名：『${finalTitle}』\n配色：${colorSummary}\n#妄想きもの図案帳 #ゴフクヤサン`;
+  const currentUrl = typeof window !== 'undefined' ? window.location.href : 'https://design.gofukuyasan.com/';
   const mediaUrl = imageUrl || '';
 
   const shareToX = () => {
@@ -417,24 +453,30 @@ export default function ControlPanel({
   };
 
   const shareToInstagram = async () => {
-    try {
-      await navigator.clipboard.writeText(shareText);
-      alert('作品名とテキストをコピーしました。\nInstagramの投稿画面に貼り付けてお使いください。');
-    } catch {}
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      try {
+        await navigator.clipboard.writeText(shareText);
+        alert('作品名とテキストをコピーしました。\nInstagramの投稿画面に貼り付けてお使いください。');
+      } catch {
+        // コピー不可環境でもInstagram遷移は継続
+      }
+    }
     window.open('https://www.instagram.com/', '_blank', 'noopener,noreferrer');
   };
 
   const primaryMotif = motif.trim() ? motif.split('、')[0].split(' ')[0] : '';
-  const makeshopSearchUrl = primaryMotif ? `https://store.gofukuyasan.com/view/search?search_keyword=${encodeURIComponent(primaryMotif)}` : 'https://store.gofukuyasan.com/';
+  const makeshopSearchUrl = primaryMotif
+    ? `https://store.gofukuyasan.com/view/search?search_keyword=${encodeURIComponent(primaryMotif)}`
+    : 'https://store.gofukuyasan.com/';
 
   const effectiveRemainingFlux = remainingFlux ?? 15;
-  const effectiveRemainingOpenAI = remainingOpenAI ?? remainingCount ?? 1;
+  const effectiveRemainingOpenAI = remainingOpenAI ?? 1;
 
-  const hasValidCode = Boolean(premiumCode && premiumCode.trim().length > 0);
-  const isInstagramCode = premiumCode.trim().toUpperCase().startsWith('IG-');
-  const isPaidTicketCode = premiumCode.trim().toUpperCase().startsWith('GFK-');
+  const normalizedCode = premiumCode.trim().toUpperCase();
+  const hasValidCode = normalizedCode.length > 0;
+  const isInstagramCode = normalizedCode.startsWith('IG-');
+  const isPaidTicketCode = normalizedCode.startsWith('GFK-');
 
-  // 現在の選択内容を日本語でわかりやすく可視化（内部の英語プロンプトは一切露出しない）
   const currentTasteObj = TASTE_MODES.find((t) => t.id === currentTaste) || TASTE_MODES[0];
   const baseColorObj = selectedColors.length > 0 ? selectedColors[0] : null;
   const baseColorName = baseColorObj ? baseColorObj.name.split(' ')[0] : '';
@@ -456,7 +498,9 @@ export default function ControlPanel({
   const currentDensityLabel = getShortDensityLabel();
 
   const shortMotifText = motif.trim()
-    ? (motif.trim().length > 24 ? `${motif.trim().slice(0, 24)}…` : motif.trim())
+    ? motif.trim().length > 24
+      ? `${motif.trim().slice(0, 24)}…`
+      : motif.trim()
     : 'おまかせ図案';
 
   const liveLoadingSteps = [
@@ -468,1056 +512,1124 @@ export default function ControlPanel({
   ];
 
   return (
-    <div className="w-full bg-white border border-zinc-200 p-4 sm:p-7 lg:p-8 shrink-0 shadow-sm z-10 relative rounded-sm">
-      
-      <div className="space-y-5">
-
+    <div className="w-full bg-white border border-zinc-200 p-5 sm:p-7 shrink-0 shadow-md z-10 relative rounded-md">
+      <div className="space-y-6">
         {/* 最上部：チケット・クーポン入力バー */}
-        {creationMode === 'ai' && (
-          <div className="bg-zinc-50 border border-zinc-200 rounded p-3 text-left">
-            {hasValidCode ? (
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <div>
-                    <span className="text-[11px] font-black text-emerald-900 flex items-center gap-1.5">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
-                      <span>
-                        {isInstagramCode 
-                          ? 'Instagram特典コード適用中' 
-                          : isPaidTicketCode 
-                            ? 'プレミアムチケット適用中' 
-                            : 'チケットコード適用中'}
-                      </span>
-                    </span>
-                    <span className="text-[10px] font-mono text-zinc-500 block">
-                      コード: {premiumCode}
-                      {ticketRemaining !== null && ticketRemaining !== undefined && (
-                        <strong className="text-emerald-700 ml-1.5">（残り {ticketRemaining}回）</strong>
-                      )}
-                    </span>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 self-end sm:self-auto">
-                  <button
-                    type="button"
-                    onClick={() => setShowCodeInput(true)}
-                    className="text-[10px] font-bold text-zinc-600 hover:text-zinc-950 underline"
-                  >
-                    変更
-                  </button>
-                  <span className="text-zinc-300">|</span>
-                  <button
-                    type="button"
-                    onClick={handleClearCode}
-                    className="text-[10px] font-bold text-red-600 hover:text-red-800 underline"
-                  >
-                    解除
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div>
-                {!showCodeInput ? (
-                  <div className="flex items-center justify-between">
-                    <button
-                      type="button"
-                      onClick={() => setShowCodeInput(true)}
-                      className="text-left flex items-center gap-1.5 group w-full"
+        <div className="bg-zinc-50 border border-zinc-200 rounded-md p-3.5 text-left">
+          {hasValidCode ? (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                <div>
+                  <span className="text-xs font-black text-emerald-900 flex items-center gap-1.5">
+                    <svg
+                      width="13"
+                      height="13"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="shrink-0"
                     >
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>
-                      <span className="text-[11px] font-bold text-zinc-800 group-hover:text-zinc-950 group-hover:underline">
-                        Instagramクーポン・チケットをお持ちの方はこちら
-                      </span>
-                      <span className="text-[10px] text-zinc-400 font-bold ml-auto">▼ 入力</span>
-                    </button>
-                  </div>
-                ) : (
-                  <div className="space-y-2 animate-fade-in">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold text-zinc-900 flex items-center gap-1">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>
-                        <span>コードを入力してください</span>
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setShowCodeInput(false)}
-                        className="text-[10px] text-zinc-400 hover:text-zinc-700"
-                      >
-                        閉じる
-                      </button>
-                    </div>
-
-                    <form onSubmit={handleApplyCode} className="flex gap-1.5">
-                      <input
-                        type="text"
-                        value={inputCodeValue}
-                        onChange={(e) => setInputCodeValue(e.target.value)}
-                        placeholder="例: IG-XXXXXX または GFK-XXXX-XXXX"
-                        className="flex-1 border border-zinc-300 p-2 text-xs bg-white font-mono rounded focus:border-zinc-900 focus:outline-none"
-                        autoFocus
-                      />
-                      <button
-                        type="submit"
-                        disabled={!inputCodeValue.trim()}
-                        className="px-4 py-2 bg-zinc-900 hover:bg-black disabled:bg-zinc-300 disabled:text-zinc-400 text-white text-xs font-bold rounded shadow-sm transition-all whitespace-nowrap"
-                      >
-                        適用する
-                      </button>
-                    </form>
-
-                    <div className="flex items-center justify-between pt-1 text-[9.5px] text-zinc-500">
-                      <a
-                        href="https://www.instagram.com/gofukuyasan/"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="hover:underline flex items-center gap-0.5"
-                      >
-                        <span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 inline mr-1"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>インスタで無料コードをもらう（最新投稿に「チケット」とコメント）</span>
-                        <span>＞</span>
-                      </a>
-                      <a
-                        href="https://store.gofukuyasan.com/view/item/000000007300"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="hover:underline flex items-center gap-0.5"
-                      >
-                        <span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 inline mr-1"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>50回チケット購入</span>
-                        <span>＞</span>
-                      </a>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {codeAppliedSuccess && (
-              <div className="mt-2 p-2 bg-emerald-100 text-emerald-900 text-[10px] font-bold rounded animate-fade-in flex items-center gap-1.5">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><polyline points="20 6 9 17 4 12"/></svg>
-                <span>コードを適用しました！下の生成ボタンから本気デザインをお試しいただけます。</span>
-              </div>
-            )}
-          </div>
-        )}
-
-        {creationMode === 'ai' ? (
-          <>
-            {/* 01. 何を描く？（モチーフ入力） */}
-            <div className="space-y-2">
-              <div className="flex flex-wrap justify-between items-center gap-1.5">
-                <label className="block text-xs font-bold text-zinc-900 tracking-wider">
-                  01. 何を描く？（テーマ・モチーフ）
-                </label>
-
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <label className="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1 bg-zinc-100 hover:bg-zinc-200 text-zinc-900 border border-zinc-300 rounded text-[10px] font-bold shadow-2xs transition-all active:scale-95">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
-                    <span>{analyzingPhoto ? '解析中...' : '写真からテキスト自動入力'}</span>
-                    <input type="file" accept="image/*" onChange={handlePhotoUploadAndExtract} disabled={analyzingPhoto || loading} className="hidden" />
-                  </label>
-
-                  <label className="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1 bg-zinc-900 hover:bg-zinc-800 text-white rounded text-[10px] font-bold shadow-sm transition-all active:scale-95">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                    <span>写真を参照に図案を作る</span>
-                    <input type="file" accept="image/*" onChange={handleSelectReferencePhoto} disabled={analyzingPhoto || loading} className="hidden" />
-                  </label>
-                </div>
-              </div>
-
-              {referenceImageUrl && (
-                <div className="p-3 bg-amber-50/70 border border-amber-300 rounded-sm flex flex-col gap-3 animate-fade-in">
-                  <div className="flex items-center justify-between gap-2.5">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <img src={referenceImageUrl} alt="参照写真" className="w-11 h-11 object-cover rounded border border-zinc-300 shrink-0" />
-                      <div className="min-w-0">
-                        <span className="text-[10.5px] font-black text-zinc-900 block">参照中の写真（チケット1回消費）</span>
-                        <span className="text-[9.5px] text-zinc-600 block leading-tight mt-0.5">
-                          この写真の構図や被写体をベースに、下の設定と組み合わせて図案化します。
-                        </span>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setReferenceImageUrl?.('')}
-                      disabled={loading}
-                      className="px-2 py-1 bg-white hover:bg-zinc-100 text-zinc-700 border border-zinc-300 rounded text-[10px] font-bold shrink-0"
-                    >
-                      × 解除
-                    </button>
-                  </div>
-
-                  <div className="pt-2 border-t border-amber-200/70">
-                    <label className="block text-[10px] font-bold text-amber-950 mb-1.5">
-                      アレンジ度（どれくらい写真に忠実にするか）
-                    </label>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
-                      {[
-                        { id: 'faithful', label: 'そっくり再現', desc: '顔立ち・模様を忠実にロック' },
-                        { id: 'stylized', label: 'ほどよく図案化', desc: '形は残し指定画材でデフォルメ' },
-                        { id: 'creative', label: '大胆アレンジ', desc: '写真の着想から大胆に再解釈' },
-                      ].map((mode) => (
-                        <button
-                          key={mode.id}
-                          type="button"
-                          disabled={loading}
-                          onClick={() => setArrangeMode?.(mode.id as 'faithful' | 'stylized' | 'creative')}
-                          className={`py-2 px-2 text-center border rounded-sm transition-all flex flex-col items-center justify-center ${
-                            arrangeMode === mode.id
-                              ? 'bg-zinc-900 text-white border-zinc-900 ring-1 ring-zinc-900 shadow-sm'
-                              : 'bg-white text-zinc-700 border-zinc-300 hover:bg-amber-50'
-                          }`}
-                        >
-                          <span className="text-[10.5px] font-black">{mode.label}</span>
-                          <span className="text-[8px] opacity-80 mt-0.5">{mode.desc}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              <div className="relative">
-                <textarea 
-                  className="w-full border border-zinc-300 p-3 sm:p-3.5 bg-white text-xs sm:text-sm focus:outline-none focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 resize-none transition-all duration-200 leading-relaxed font-medium shadow-sm rounded-sm" 
-                  placeholder={referenceImageUrl ? '追加のアレンジ指示を入力（空欄のままでも写真をもとに生成できます。例：江戸型染め風に、小紋散らしで）' : '好きなものを自由に入力（例：黒猫、ピアノの鍵盤、月、椿）'} 
-                  rows={2} 
-                  value={motif} 
-                  onChange={(e) => setMotif(e.target.value)} 
-                  disabled={loading || analyzingPhoto} 
-                />
-                {motif && (
-                  <button 
-                    type="button"
-                    onClick={() => setMotif('')} 
-                    className="absolute right-2.5 bottom-2.5 text-[9px] font-bold bg-zinc-100 hover:bg-zinc-200 text-zinc-500 hover:text-zinc-800 px-2 py-0.5 rounded transition-colors"
-                  >
-                    クリア
-                  </button>
-                )}
-              </div>
-
-              {/* 現在のオーダー設定（選択中バッジ ＋ 日本語オーダー指示文） */}
-              <div className="p-3 bg-zinc-50 border border-zinc-200 rounded-sm space-y-2 text-left">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-black text-zinc-800 flex items-center gap-1">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                    <span>現在のAIオーダー設定（反映内容）</span>
+                      <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
+                    </svg>
+                    <span>
+                      {isInstagramCode
+                        ? 'Instagram特典コード適用中'
+                        : isPaidTicketCode
+                          ? 'プレミアムチケット適用中'
+                          : 'チケットコード適用中'}
+                    </span>
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => setIsAdvancedOpen(!isAdvancedOpen)}
-                    className="text-[10px] font-bold text-zinc-600 hover:text-zinc-950 underline"
-                  >
-                    {isAdvancedOpen ? '設定を閉じる ▲' : '細かく変更する ▼'}
-                  </button>
-                </div>
-
-                {/* 選択中バッジ一覧 */}
-                <div className="flex flex-wrap gap-1.5 items-center">
-                  {referenceImageUrl && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold bg-amber-200 text-amber-950 border border-amber-400 rounded-xs">
-                      <span>写真参照ON</span>
-                      <button
-                        type="button"
-                        onClick={() => setReferenceImageUrl?.('')}
-                        className="opacity-75 hover:opacity-100 ml-0.5"
-                        title="写真参照を解除"
-                      >
-                        ×
-                      </button>
-                    </span>
-                  )}
-                  {/* 地色バッジ */}
-                  <span
-                    className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold rounded-xs border border-zinc-300 shadow-2xs"
-                    style={
-                      baseColorObj
-                        ? { backgroundColor: baseColorObj.hex, color: baseColorObj.isDark ? '#fff' : '#18181b' }
-                        : { backgroundColor: '#ffffff', color: '#3f3f46' }
-                    }
-                  >
-                    <span>地色: {baseColorName || 'おまかせ'}</span>
-                    {baseColorObj && (
-                      <button
-                        type="button"
-                        onClick={() => handleColorToggle(baseColorObj)}
-                        className="opacity-75 hover:opacity-100 ml-0.5"
-                        title="地色を解除"
-                      >
-                        ×
-                      </button>
+                  <span className="text-[11px] font-mono text-zinc-600 block mt-0.5">
+                    コード: {premiumCode}
+                    {ticketRemaining !== null && (
+                      <strong className="text-emerald-700 ml-1.5">（残り {ticketRemaining}回）</strong>
                     )}
                   </span>
-
-                  {/* 差し色バッジ */}
-                  {selectedColors.slice(1).map((col) => (
-                    <span
-                      key={col.name}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold rounded-xs border border-zinc-300 shadow-2xs"
-                      style={{ backgroundColor: col.hex, color: col.isDark ? '#fff' : '#18181b' }}
-                    >
-                      <span>差し色: {col.name.split(' ')[0]}</span>
-                      <button
-                        type="button"
-                        onClick={() => handleColorToggle(col)}
-                        className="opacity-75 hover:opacity-100 ml-0.5"
-                        title="差し色を解除"
-                      >
-                        ×
-                      </button>
-                    </span>
-                  ))}
-
-                  {/* テイストバッジ */}
-                  <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-bold bg-zinc-900 text-white rounded-xs">
-                    {currentTasteObj.title}
-                  </span>
-
-                  {/* 配置・向きバッジ */}
-                  <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-950 border border-amber-300 rounded-xs">
-                    {currentDensityLabel}
-                  </span>
-
-                  {/* サイズバッジ */}
-                  <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-bold bg-white text-zinc-800 border border-zinc-300 rounded-xs">
-                    サイズ: {currentScaleLabel.split('（')[0]}
-                  </span>
-
-                  {/* 雰囲気・画材タグバッジ */}
-                  {selectedTags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold bg-white text-zinc-700 border border-zinc-300 rounded-xs"
-                    >
-                      <span>#{tag}</span>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedTags(selectedTags.filter((t) => t !== tag))}
-                        className="text-zinc-400 hover:text-zinc-900 ml-0.5"
-                        title="タグを解除"
-                      >
-                        ×
-                      </button>
-                    </span>
-                  ))}
                 </div>
-
-                {/* 日本語オーダー指示文（自動組み立てプレビュー） */}
-                <p className="text-[10.5px] text-zinc-600 leading-relaxed bg-white p-2.5 rounded-xs border border-zinc-200/80">
-                  {referenceImageUrl && (
-                    <>選択した写真を参照し{motif.trim() ? '、' : 'て、'}</>
-                  )}
-                  {(motif.trim() || !referenceImageUrl) && (
-                    <>「<strong className="text-zinc-900">{motif.trim() || '（モチーフ未入力）'}</strong>」をモチーフに、</>
-                  )}
-                  地色は「<strong className="text-zinc-900">{baseColorName || 'おまかせ'}</strong>」
-                  {accentColorNames.length > 0 && (
-                    <>（差し色：<strong className="text-zinc-900">{accentColorNames.join('・')}</strong>）</>
-                  )}
-                  、テイストは「<strong className="text-zinc-900">{currentTasteObj.title}</strong>」
-                  {selectedTags.length > 0 && (
-                    <>、雰囲気・画材は「<strong className="text-zinc-900">{selectedTags.join('・')}</strong>」</>
-                  )}
-                  、柄の大きさは「<strong className="text-zinc-900">{currentScaleLabel}</strong>」
-                  、配置は「<strong className="text-zinc-900">{currentDensityLabel}</strong>」で図案を作成します。
-                </p>
+              </div>
+              <div className="flex items-center gap-2.5 self-end sm:self-auto">
+                <button
+                  type="button"
+                  onClick={() => setShowCodeInput(true)}
+                  className="text-[11px] font-bold text-zinc-600 hover:text-zinc-950 underline"
+                >
+                  変更
+                </button>
+                <span className="text-zinc-300">|</span>
+                <button
+                  type="button"
+                  onClick={handleClearCode}
+                  className="text-[11px] font-bold text-red-600 hover:text-red-800 underline"
+                >
+                  解除
+                </button>
               </div>
             </div>
-
-            {/* ひらめき作例（ワンタップ自動入力） */}
-            <div>
-              <div className="flex justify-between items-baseline mb-1.5">
-                <span className="text-[10px] font-bold text-zinc-500">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 inline mr-1"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>アイデアに迷ったら（作例をワンタップでセット）：
-                </span>
-              </div>
-              
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                {RECIPES.map(recipe => (
-                  <button
-                    key={recipe.id}
-                    type="button"
-                    onClick={() => handleRecipeSelect(recipe)}
-                    className="p-1.5 bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 rounded text-left transition-all flex items-center gap-2 group hover:border-zinc-400"
+          ) : !showCodeInput ? (
+            <button
+              type="button"
+              onClick={() => setShowCodeInput(true)}
+              className="text-left flex items-center gap-2 group w-full"
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="shrink-0 text-zinc-700"
+              >
+                <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
+                <path d="M13 5v2" />
+                <path d="M13 17v2" />
+                <path d="M13 11v2" />
+              </svg>
+              <span className="text-xs font-bold text-zinc-800 group-hover:text-zinc-950 group-hover:underline">
+                Instagramクーポン・チケットをお持ちの方はこちら
+              </span>
+              <span className="text-[11px] text-zinc-400 font-bold ml-auto">入力 ▼</span>
+            </button>
+          ) : (
+            <div className="space-y-2.5 animate-fade-in">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-zinc-900 flex items-center gap-1.5">
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="shrink-0"
                   >
-                    <img src={recipe.image} alt={recipe.title} className="w-8 h-8 rounded object-cover shrink-0 border border-zinc-200" />
-                    <span className="text-[10px] font-bold text-zinc-800 line-clamp-1 group-hover:text-zinc-950">
-                      {recipe.title}
-                    </span>
-                  </button>
-                ))}
+                    <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
+                    <path d="M13 5v2" />
+                    <path d="M13 17v2" />
+                    <path d="M13 11v2" />
+                  </svg>
+                  <span>コードを入力してください</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowCodeInput(false)}
+                  className="text-[11px] font-bold text-zinc-500 hover:text-zinc-800"
+                >
+                  閉じる
+                </button>
+              </div>
+
+              <form onSubmit={handleApplyCode} className="flex gap-2">
+                <input
+                  type="text"
+                  value={inputCodeValue}
+                  onChange={(e) => setInputCodeValue(e.target.value)}
+                  placeholder="例: IG-XXXXXX または GFK-XXXX-XXXX"
+                  className="flex-1 border border-zinc-300 px-3 py-2 text-xs bg-white font-mono rounded focus:border-zinc-900 focus:outline-none"
+                  autoFocus
+                />
+                <button
+                  type="submit"
+                  disabled={!inputCodeValue.trim()}
+                  className="px-4 py-2 bg-zinc-900 hover:bg-black disabled:bg-zinc-300 disabled:text-zinc-500 text-white text-xs font-bold rounded shadow-sm transition-all whitespace-nowrap"
+                >
+                  適用する
+                </button>
+              </form>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[10.5px] text-zinc-600">
+                <a
+                  href="https://www.instagram.com/gofukuyasan/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:underline hover:text-zinc-950 inline-flex items-center gap-1"
+                >
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="shrink-0"
+                  >
+                    <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                    <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+                  </svg>
+                  <span>インスタで無料コードをもらう ＞</span>
+                </a>
+                <a
+                  href="https://store.gofukuyasan.com/view/item/000000007300"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:underline hover:text-zinc-950 inline-flex items-center gap-1"
+                >
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="shrink-0"
+                  >
+                    <circle cx="9" cy="21" r="1" />
+                    <circle cx="20" cy="21" r="1" />
+                    <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+                  </svg>
+                  <span>50回チケット購入 ＞</span>
+                </a>
               </div>
             </div>
+          )}
 
-            {/* 同意チェック ＆ 著作権ポリシー */}
-            <div className="pt-2 border-t border-zinc-100 space-y-1.5">
-              <label className="flex items-start gap-2 cursor-pointer select-none group">
-                <input 
-                  type="checkbox" 
-                  checked={agreed} 
-                  onChange={(e) => setAgreed(e.target.checked)} 
-                  className="mt-0.5 h-3.5 w-3.5 border-zinc-300 text-zinc-900 focus:ring-zinc-900 transition-colors cursor-pointer shrink-0" 
+          {codeAppliedSuccess && (
+            <div className="mt-2.5 p-2.5 bg-emerald-100 text-emerald-900 text-[11px] font-bold rounded animate-fade-in flex items-center gap-1.5">
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="shrink-0"
+              >
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+              <span>コードを適用しました！下の生成ボタンから本気デザインをお試しいただけます。</span>
+            </div>
+          )}
+        </div>
+
+        {/* 01. 何を描く？（モチーフ入力） */}
+        <div className="space-y-3">
+          <div className="flex flex-wrap justify-between items-center gap-2">
+            <label className="block text-sm font-black text-zinc-900 tracking-wide">
+              01. 何を描く？（テーマ・モチーフ）
+            </label>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 bg-zinc-100 hover:bg-zinc-200 text-zinc-900 border border-zinc-300 rounded text-[11px] font-bold shadow-sm transition-all active:scale-95">
+                <svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="shrink-0"
+                >
+                  <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+                  <circle cx="12" cy="13" r="3" />
+                </svg>
+                <span>{analyzingPhoto ? '解析中...' : '写真から文章入力'}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handlePhotoUploadAndExtract}
+                  disabled={analyzingPhoto || loading}
+                  className="hidden"
                 />
-                <span className="text-[10px] text-zinc-500 leading-tight group-hover:text-zinc-800 transition-colors">
-                  作成図案は意匠のアイデアです。実際の生地制作時はスタッフが目視で柄のつなぎ目（送り）を調整することに同意します。
-                </span>
               </label>
 
-              <button 
-                type="button" 
-                onClick={onOpenPolicy} 
-                className="text-[9.5px] font-bold text-zinc-400 hover:text-zinc-800 underline text-left flex items-center gap-1 ml-5"
-              >
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-zinc-500">
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                </svg>
-                当店の著作権ポリシーと安心への取り組み
-              </button>
-            </div>
-
-            {/* エラーメッセージ */}
-            {errorMsg && (
-              <div className="p-3 bg-red-50 text-red-600 border border-red-200 text-xs font-bold rounded shadow-sm animate-fade-in">
-                {errorMsg}
-              </div>
-            )}
-
-            {/* 生成ボタンエリア */}
-            <div className="space-y-2 pt-1">
-              {hasValidCode && (
-                <div className="space-y-1">
-                  <button 
-                    type="button" 
-                    onClick={() => handleGenerate('openai_premium')} 
-                    disabled={loading} 
-                    className="w-full py-3.5 px-4 font-black text-xs sm:text-sm tracking-wider bg-zinc-950 hover:bg-black text-white rounded shadow-md transition-all flex items-center justify-center gap-2 border border-zinc-900 active:scale-[0.99] disabled:opacity-50"
-                  >
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
-                    <span>
-                      {loading && (generatingMode === 'openai_premium' || (loadingEngine === 'openai' && premiumCode))
-                        ? '本気デザインを描出中...'
-                        : `チケットで本気デザインを生成${ticketRemaining !== null ? `（残り ${ticketRemaining}回）` : ''}`}
-                    </span>
-                  </button>
-                  <p className="text-[9px] text-zinc-500 text-center">
-                    ※選んだ生地の地色やモチーフを高精度に描き出します
-                  </p>
-                </div>
-              )}
-
-              {!hasValidCode && referenceImageUrl && (
-                <div className="space-y-1">
-                  <button
-                    type="button"
-                    onClick={() => setShowCodeInput(true)}
-                    className="w-full py-3.5 px-4 font-black text-xs sm:text-sm tracking-wider bg-zinc-950 hover:bg-black text-white rounded shadow-md transition-all flex items-center justify-center gap-2 border border-zinc-900"
-                  >
-                    <span>チケットコードを入力して写真参照デザインを生成する</span>
-                  </button>
-                  <p className="text-[9px] text-zinc-500 text-center">
-                    ※写真を参照して生成する場合はチケットを1回消費します
-                  </p>
-                </div>
-              )}
-
-              {!hasValidCode && !referenceImageUrl && (
-                <div className="space-y-1">
-                  <button 
-                    type="button" 
-                    onClick={() => handleGenerate('openai_free')} 
-                    disabled={loading || effectiveRemainingOpenAI <= 0} 
-                    className={`w-full py-3.5 px-4 font-black text-xs sm:text-sm tracking-wider transition-all duration-200 flex items-center justify-center gap-2 rounded shadow-sm ${
-                      effectiveRemainingOpenAI <= 0 
-                        ? 'bg-zinc-100 text-zinc-400 border border-zinc-200 cursor-not-allowed' 
-                        : 'bg-zinc-950 text-white hover:bg-zinc-800 disabled:opacity-50 border border-zinc-900'
-                    }`}
-                  >
-                    {loading && (generatingMode === 'openai_free' || (loadingEngine === 'openai' && !premiumCode)) ? (
-                      <span>本気デザインを描出中...</span>
-                    ) : (
-                      <span>
-                        {effectiveRemainingOpenAI <= 0 
-                          ? '本日の無料本気デザイン枠は終了しました' 
-                          : `本気デザインでつくる（本日無料 ${effectiveRemainingOpenAI}回）`}
-                      </span>
-                    )}
-                  </button>
-                  <p className="text-[9px] text-zinc-500 text-center">
-                    ※言葉のニュアンスや構図を計算して高精度に描き出します
-                  </p>
-                </div>
-              )}
-
-              <div>
-                <button 
-                  type="button" 
-                  onClick={() => handleGenerate('flux')} 
-                  disabled={loading || effectiveRemainingFlux <= 0 || Boolean(referenceImageUrl)} 
-                  className={`w-full py-2.5 px-3 font-bold text-xs tracking-wider transition-all duration-200 flex items-center justify-center gap-1.5 rounded ${
-                    effectiveRemainingFlux <= 0 || referenceImageUrl
-                      ? 'bg-zinc-100 text-zinc-400 border border-zinc-200 cursor-not-allowed'
-                      : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-800 border border-zinc-300'
-                  }`}
+              <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white rounded text-[11px] font-bold shadow-sm transition-all active:scale-95">
+                <svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="shrink-0"
                 >
-                  {loading && (generatingMode === 'flux' || loadingEngine === 'flux') ? (
-                    <span>スケッチを描画中...</span>
-                  ) : (
-                    <span>
-                      {referenceImageUrl
-                        ? '気まぐれスケッチ（写真参照中は利用できません）'
-                        : effectiveRemainingFlux <= 0
-                          ? '本日のスケッチ枠は終了しました'
-                          : `気まぐれスケッチで試す（本日残り ${effectiveRemainingFlux}回）`}
-                    </span>
-                  )}
-                </button>
-                <p className="text-[8.5px] text-zinc-400 text-center mt-0.5">
-                  ※まずは使い方に慣れたり、偶然の面白い出会いを楽しむテスト用にお使いください
-                </p>
-              </div>
-
-              {!hasValidCode && effectiveRemainingOpenAI <= 0 && (
-                <div className="p-3 bg-amber-50/80 border border-amber-200 rounded text-left animate-fade-in mt-2">
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="font-bold text-[11px] text-amber-950 flex items-center gap-1">
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 inline mr-1"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
-                      <span>もっと試したい方へ</span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setShowCodeInput(true)}
-                      className="text-[10px] font-bold text-amber-900 underline"
-                    >
-                      コードをお持ちの方はこちら
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 mt-2">
-                    <a
-                      href="https://www.instagram.com/gofukuyasan/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="p-2 bg-white border border-amber-200 rounded text-center hover:bg-amber-100/50 transition-colors"
-                    >
-                      <span className="text-[10px] font-bold text-zinc-900 block"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 inline mr-1"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>インスタで無料GET</span>
-                      <span className="text-[8.5px] text-zinc-500 block mt-0.5">最新投稿に「チケット」とコメント</span>
-                    </a>
-                    <a
-                      href="https://store.gofukuyasan.com/view/item/000000007300"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="p-2 bg-white border border-amber-200 rounded text-center hover:bg-amber-100/50 transition-colors"
-                    >
-                      <span className="text-[10px] font-bold text-zinc-900 block"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 inline mr-1"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>50回チケット購入</span>
-                      <span className="text-[8.5px] text-zinc-500 block mt-0.5">注文時全額ポイント還元</span>
-                    </a>
-                  </div>
-                </div>
-              )}
-
-              {premiumStatusMsg && (
-                <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded flex items-center gap-2 animate-fade-in text-left">
-                  <span className="w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 text-[10px] font-black">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><polyline points="20 6 9 17 4 12"/></svg>
-                  </span>
-                  <p className="text-xs font-bold text-emerald-900">
-                    {premiumStatusMsg}
-                  </p>
-                </div>
-              )}
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                  <circle cx="8.5" cy="8.5" r="1.5" />
+                  <polyline points="21 15 16 10 5 21" />
+                </svg>
+                <span>写真を参照して作る</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleSelectReferencePhoto}
+                  disabled={analyzingPhoto || loading}
+                  className="hidden"
+                />
+              </label>
             </div>
+          </div>
 
-            {/* ローディング（選択設定の実況中継付き） */}
-            {loading && (
-              <div className="p-4 bg-zinc-900 border border-zinc-800 rounded shadow-2xl flex flex-col gap-2.5 animate-fade-in my-3 text-left">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-4 h-4 border-2 border-zinc-600 border-t-amber-400 rounded-full animate-spin shrink-0" />
-                  <p className="text-xs font-bold text-white tracking-wide">
-                    {liveLoadingSteps[loadingStep % liveLoadingSteps.length]}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap gap-1">
-                  <span className="text-[9px] px-1.5 py-0.5 bg-zinc-800 text-amber-300 rounded-xs font-bold">
-                    {currentTasteObj.title}
-                  </span>
-                  <span className="text-[9px] px-1.5 py-0.5 bg-zinc-800 text-zinc-200 rounded-xs font-bold">
-                    {currentDensityLabel}
-                  </span>
-                  <span className="text-[9px] px-1.5 py-0.5 bg-zinc-800 text-zinc-200 rounded-xs font-bold">
-                    地色: {baseColorName || 'おまかせ'}
-                  </span>
-                  <span className="text-[9px] px-1.5 py-0.5 bg-zinc-800 text-zinc-200 rounded-xs font-bold">
-                    サイズ: {currentScaleLabel.split('（')[0]}
-                  </span>
-                </div>
-
-                <div className="w-full h-1 bg-zinc-800 rounded-full overflow-hidden">
-                  <div 
-                    className="h-full bg-gradient-to-r from-amber-600 to-amber-400 transition-all duration-[3000ms] ease-out"
-                    style={{ width: `${Math.min(100, (loadingStep + 1) * 22)}%` }}
+          {referenceImageUrl && (
+            <div className="p-3.5 bg-amber-50/80 border border-amber-300 rounded-md flex flex-col gap-3 animate-fade-in text-left">
+              <div className="flex items-center justify-between gap-2.5">
+                <div className="flex items-center gap-3 min-w-0">
+                  <img
+                    src={referenceImageUrl}
+                    alt="参照写真"
+                    className="w-12 h-12 object-cover rounded border border-zinc-300 shrink-0"
                   />
+                  <div className="min-w-0">
+                    <span className="text-xs font-black text-zinc-900 block">参照中の写真（チケット1回消費）</span>
+                    <span className="text-[10.5px] text-zinc-600 block leading-snug mt-0.5">
+                      この写真の構図や被写体をベースに、下の設定と組み合わせて図案化します。
+                    </span>
+                  </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setReferenceImageUrl('')}
+                  disabled={loading}
+                  className="px-2.5 py-1 bg-white hover:bg-zinc-100 text-zinc-700 border border-zinc-300 rounded text-[11px] font-bold shrink-0"
+                >
+                  × 解除
+                </button>
+              </div>
 
-                <div className="text-[9.5px] text-zinc-400 flex justify-between items-center">
-                  <span>{generatingMode === 'flux' ? 'スケッチを描画中' : '高精度で描出中（約10〜15秒）'}</span>
-                  <span className="text-amber-400 font-bold animate-pulse">画面を閉じずにお待ちください</span>
+              <div className="pt-2.5 border-t border-amber-200/80">
+                <label className="block text-[11px] font-bold text-amber-950 mb-1.5">
+                  アレンジ度（どれくらい写真に忠実にするか）
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  {[
+                    { id: 'faithful', label: 'そっくり再現', desc: '顔立ち・模様を忠実に' },
+                    { id: 'stylized', label: 'ほどよく図案化', desc: '形は残してデフォルメ' },
+                    { id: 'creative', label: '大胆アレンジ', desc: '着想から自由に再解釈' },
+                  ].map((mode) => (
+                    <button
+                      key={mode.id}
+                      type="button"
+                      disabled={loading}
+                      onClick={() => setArrangeMode(mode.id as 'faithful' | 'stylized' | 'creative')}
+                      className={`py-2 px-2.5 text-center border rounded transition-all flex flex-col items-center justify-center ${
+                        arrangeMode === mode.id
+                          ? 'bg-zinc-900 text-white border-zinc-900 ring-1 ring-zinc-900 shadow-sm'
+                          : 'bg-white text-zinc-700 border-zinc-300 hover:bg-amber-50'
+                      }`}
+                    >
+                      <span className="text-[11px] font-black">{mode.label}</span>
+                      <span className="text-[10px] opacity-80 mt-0.5">{mode.desc}</span>
+                    </button>
+                  ))}
                 </div>
               </div>
-            )}
+            </div>
+          )}
 
-            {/* こだわり設定（アコーディオン） */}
-            <div className="pt-3 border-t border-zinc-200">
+          <div className="relative">
+            <textarea
+              className="w-full border border-zinc-300 p-3.5 bg-white text-sm focus:outline-none focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 resize-none transition-all duration-200 leading-relaxed font-medium shadow-sm rounded-md"
+              placeholder={
+                referenceImageUrl
+                  ? '追加のアレンジ指示を入力（空欄のままでも写真をもとに生成できます。例：江戸型染め風に、小紋散らしで）'
+                  : '好きなものを自由に入力（例：黒猫、ピアノの鍵盤、月、椿）'
+              }
+              rows={3}
+              value={motif}
+              onChange={(e) => setMotif(e.target.value)}
+              disabled={loading || analyzingPhoto}
+            />
+            {motif && (
+              <button
+                type="button"
+                onClick={() => setMotif('')}
+                className="absolute right-3 bottom-3 text-[11px] font-bold bg-zinc-100 hover:bg-zinc-200 text-zinc-600 hover:text-zinc-900 px-2.5 py-1 rounded transition-colors"
+              >
+                クリア
+              </button>
+            )}
+          </div>
+
+          {/* 現在のオーダー設定（選択中バッジ ＋ 日本語オーダー指示文） */}
+          <div className="p-3.5 bg-zinc-50 border border-zinc-200 rounded-md space-y-2.5 text-left">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-black text-zinc-800 flex items-center gap-1.5">
+                <svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="shrink-0"
+                >
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg>
+                <span>現在のAIオーダー設定</span>
+              </span>
               <button
                 type="button"
                 onClick={() => setIsAdvancedOpen(!isAdvancedOpen)}
-                className="w-full py-2.5 px-3 bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 rounded text-left transition-all flex items-center justify-between group"
+                className="text-[11px] font-bold text-zinc-600 hover:text-zinc-950 underline whitespace-nowrap"
               >
-                <div className="flex items-center gap-2">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
-                  <span className="text-xs font-bold text-zinc-800 group-hover:text-zinc-950">
-                    もっと細かく設定する（色・テイスト・サイズ・向き）
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] text-zinc-400 font-medium">
-                    {isAdvancedOpen ? '閉じる' : '開く'}
-                  </span>
-                  <span className={`text-[10px] text-zinc-400 transition-transform duration-200 ${isAdvancedOpen ? 'rotate-180' : ''}`}>
-                    ▼
-                  </span>
-                </div>
+                {isAdvancedOpen ? '設定を閉じる ▲' : '細かく変更する ▼'}
               </button>
+            </div>
 
-              {isAdvancedOpen && (
-                <div className="pt-4 space-y-5 animate-fade-in">
-                  
-                  {/* 02. 図案のテイスト */}
+            <div className="flex flex-wrap gap-1.5 items-center">
+              {referenceImageUrl && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-bold bg-amber-200 text-amber-950 border border-amber-400 rounded-sm">
+                  <span>写真参照ON</span>
+                  <button
+                    type="button"
+                    onClick={() => setReferenceImageUrl('')}
+                    className="opacity-75 hover:opacity-100 ml-0.5"
+                    title="写真参照を解除"
+                  >
+                    ×
+                  </button>
+                </span>
+              )}
+
+              <span
+                className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-bold rounded-sm border border-zinc-300 shadow-sm"
+                style={
+                  baseColorObj
+                    ? { backgroundColor: baseColorObj.hex, color: baseColorObj.isDark ? '#fff' : '#18181b' }
+                    : { backgroundColor: '#ffffff', color: '#3f3f46' }
+                }
+              >
+                <span>地色: {baseColorName || 'おまかせ'}</span>
+                {baseColorObj && (
+                  <button
+                    type="button"
+                    onClick={() => handleColorToggle(baseColorObj)}
+                    className="opacity-75 hover:opacity-100 ml-0.5"
+                    title="地色を解除"
+                  >
+                    ×
+                  </button>
+                )}
+              </span>
+
+              {selectedColors.slice(1).map((col) => (
+                <span
+                  key={col.name}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-bold rounded-sm border border-zinc-300 shadow-sm"
+                  style={{ backgroundColor: col.hex, color: col.isDark ? '#fff' : '#18181b' }}
+                >
+                  <span>差し色: {col.name.split(' ')[0]}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleColorToggle(col)}
+                    className="opacity-75 hover:opacity-100 ml-0.5"
+                    title="差し色を解除"
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+
+              <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-bold bg-zinc-900 text-white rounded-sm">
+                {currentTasteObj.title}
+              </span>
+
+              <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-bold bg-amber-100 text-amber-950 border border-amber-300 rounded-sm">
+                {currentDensityLabel}
+              </span>
+
+              <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-bold bg-white text-zinc-800 border border-zinc-300 rounded-sm">
+                サイズ: {currentScaleLabel.split('（')[0]}
+              </span>
+
+              {selectedTags.map((tag) => (
+                <span
+                  key={tag}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-bold bg-white text-zinc-700 border border-zinc-300 rounded-sm"
+                >
+                  <span>#{tag}</span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTags(selectedTags.filter((t) => t !== tag))}
+                    className="text-zinc-400 hover:text-zinc-900 ml-0.5"
+                    title="タグを解除"
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+            </div>
+
+            <p className="text-[11px] text-zinc-600 leading-relaxed bg-white p-2.5 rounded border border-zinc-200">
+              {referenceImageUrl && <>選択した写真を参照し{motif.trim() ? '、' : 'て、'}</>}
+              {(motif.trim() || !referenceImageUrl) && (
+                <>
+                  「<strong className="text-zinc-900">{motif.trim() || '（モチーフ未入力）'}</strong>」をモチーフに、
+                </>
+              )}
+              地色は「<strong className="text-zinc-900">{baseColorName || 'おまかせ'}</strong>」
+              {accentColorNames.length > 0 && (
+                <>
+                  （差し色：<strong className="text-zinc-900">{accentColorNames.join('・')}</strong>）
+                </>
+              )}
+              、テイストは「<strong className="text-zinc-900">{currentTasteObj.title}</strong>」
+              {selectedTags.length > 0 && (
+                <>
+                  、雰囲気・画材は「<strong className="text-zinc-900">{selectedTags.join('・')}</strong>」
+                </>
+              )}
+              、柄の大きさは「<strong className="text-zinc-900">{currentScaleLabel}</strong>」 、配置は「
+              <strong className="text-zinc-900">{currentDensityLabel}</strong>」で図案を作成します。
+            </p>
+          </div>
+        </div>
+
+        {/* ひらめき作例（ワンタップ自動入力） */}
+        <div className="space-y-2">
+          <span className="text-[11px] font-bold text-zinc-600 inline-flex items-center gap-1.5">
+            <svg
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="shrink-0"
+            >
+              <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" />
+              <path d="M9 18h6" />
+              <path d="M10 22h4" />
+            </svg>
+            <span>アイデアに迷ったら（作例をワンタップでセット）</span>
+          </span>
+
+          <div className="grid grid-cols-2 gap-2">
+            {RECIPES.map((recipe) => (
+              <button
+                key={recipe.id}
+                type="button"
+                onClick={() => handleRecipeSelect(recipe)}
+                className="p-2 bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 rounded-md text-left transition-all flex items-center gap-2.5 group hover:border-zinc-400"
+              >
+                <img
+                  src={recipe.image}
+                  alt={recipe.title}
+                  className="w-10 h-10 rounded object-cover shrink-0 border border-zinc-200"
+                />
+                <span className="text-[11px] font-bold text-zinc-800 line-clamp-2 leading-snug group-hover:text-zinc-950">
+                  {recipe.title}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* 同意チェック ＆ 著作権ポリシー */}
+        <div className="pt-3 border-t border-zinc-200 space-y-2 text-left">
+          <label className="flex items-start gap-2.5 cursor-pointer select-none group">
+            <input
+              type="checkbox"
+              checked={agreed}
+              onChange={(e) => setAgreed(e.target.checked)}
+              className="mt-0.5 h-4 w-4 border-zinc-300 text-zinc-900 focus:ring-zinc-900 transition-colors cursor-pointer shrink-0 rounded"
+            />
+            <span className="text-[11px] text-zinc-600 leading-relaxed group-hover:text-zinc-900 transition-colors">
+              作成図案は意匠のアイデアです。実際の生地制作時はスタッフが目視で柄のつなぎ目（送り）を調整することに同意します。
+            </span>
+          </label>
+
+          <button
+            type="button"
+            onClick={onOpenPolicy}
+            className="text-[10.5px] font-bold text-zinc-500 hover:text-zinc-900 underline text-left inline-flex items-center gap-1 ml-6"
+          >
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="text-zinc-600"
+            >
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            </svg>
+            <span>当店の著作権ポリシーと安心への取り組み</span>
+          </button>
+        </div>
+
+        {/* エラーメッセージ */}
+        {errorMsg && (
+          <div className="p-3 bg-red-50 text-red-700 border border-red-200 text-xs font-bold rounded-md shadow-sm animate-fade-in">
+            {errorMsg}
+          </div>
+        )}
+
+        {/* 02. 生成ボタンエリア */}
+        <div className="space-y-3 pt-1">
+          {hasValidCode && (
+            <div className="space-y-1.5">
+              <button
+                type="button"
+                onClick={() => handleGenerate('openai_premium')}
+                disabled={loading}
+                className="w-full py-4 px-4 font-black text-sm tracking-wider bg-zinc-950 hover:bg-black text-white rounded-md shadow-md transition-all flex items-center justify-center gap-2 border border-zinc-900 active:scale-[0.99] disabled:opacity-50"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="shrink-0"
+                >
+                  <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+                </svg>
+                <span>
+                  {loading && generatingMode === 'openai_premium'
+                    ? '本気デザインを描出中...'
+                    : `チケットで本気デザインを生成${ticketRemaining !== null ? `（残り ${ticketRemaining}回）` : ''}`}
+                </span>
+              </button>
+              <p className="text-[10.5px] text-zinc-500 text-center">
+                ※選んだ生地の地色やモチーフを高精度に描き出します
+              </p>
+            </div>
+          )}
+
+          {!hasValidCode && referenceImageUrl && (
+            <div className="space-y-1.5">
+              <button
+                type="button"
+                onClick={() => setShowCodeInput(true)}
+                className="w-full py-4 px-4 font-black text-sm tracking-wider bg-zinc-950 hover:bg-black text-white rounded-md shadow-md transition-all flex items-center justify-center gap-2 border border-zinc-900"
+              >
+                <span>チケットコードを入力して写真参照デザインを生成する</span>
+              </button>
+              <p className="text-[10.5px] text-zinc-500 text-center">
+                ※写真を参照して生成する場合はチケットを1回消費します
+              </p>
+            </div>
+          )}
+
+          {!hasValidCode && !referenceImageUrl && (
+            <div className="space-y-1.5">
+              <button
+                type="button"
+                onClick={() => handleGenerate('openai_free')}
+                disabled={loading || effectiveRemainingOpenAI <= 0}
+                className={`w-full py-4 px-4 font-black text-sm tracking-wider transition-all duration-200 flex items-center justify-center gap-2 rounded-md shadow-sm ${
+                  effectiveRemainingOpenAI <= 0
+                    ? 'bg-zinc-100 text-zinc-400 border border-zinc-200 cursor-not-allowed'
+                    : 'bg-zinc-950 text-white hover:bg-zinc-800 disabled:opacity-50 border border-zinc-900'
+                }`}
+              >
+                {loading && generatingMode === 'openai_free' ? (
+                  <span>本気デザインを描出中...</span>
+                ) : (
+                  <span>
+                    {effectiveRemainingOpenAI <= 0
+                      ? '本日の無料本気デザイン枠は終了しました'
+                      : `本気デザインでつくる（本日無料 ${effectiveRemainingOpenAI}回）`}
+                  </span>
+                )}
+              </button>
+              <p className="text-[10.5px] text-zinc-500 text-center">
+                ※言葉のニュアンスや構図を計算して高精度に描き出します
+              </p>
+            </div>
+          )}
+
+          <div className="space-y-1">
+            <button
+              type="button"
+              onClick={() => handleGenerate('flux')}
+              disabled={loading || effectiveRemainingFlux <= 0 || Boolean(referenceImageUrl)}
+              className={`w-full py-3 px-4 font-bold text-xs tracking-wider transition-all duration-200 flex items-center justify-center gap-1.5 rounded-md ${
+                effectiveRemainingFlux <= 0 || referenceImageUrl
+                  ? 'bg-zinc-100 text-zinc-400 border border-zinc-200 cursor-not-allowed'
+                  : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-800 border border-zinc-300'
+              }`}
+            >
+              {loading && generatingMode === 'flux' ? (
+                <span>スケッチを描画中...</span>
+              ) : (
+                <span>
+                  {referenceImageUrl
+                    ? '気まぐれスケッチ（写真参照中は利用できません）'
+                    : effectiveRemainingFlux <= 0
+                      ? '本日のスケッチ枠は終了しました'
+                      : `気まぐれスケッチで試す（本日残り ${effectiveRemainingFlux}回）`}
+                </span>
+              )}
+            </button>
+            <p className="text-[10px] text-zinc-500 text-center">
+              ※まずは使い方に慣れたり、偶然の面白い出会いを楽しむテスト用にお使いください
+            </p>
+          </div>
+
+          {!hasValidCode && effectiveRemainingOpenAI <= 0 && (
+            <div className="p-3.5 bg-amber-50/90 border border-amber-200 rounded-md text-left animate-fade-in">
+              <div className="flex flex-wrap items-center justify-between gap-1 mb-2">
+                <span className="font-bold text-xs text-amber-950">もっと試したい方へ</span>
+                <button
+                  type="button"
+                  onClick={() => setShowCodeInput(true)}
+                  className="text-[11px] font-bold text-amber-900 underline"
+                >
+                  コードをお持ちの方はこちら
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <a
+                  href="https://www.instagram.com/gofukuyasan/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="p-2.5 bg-white border border-amber-200 rounded text-center hover:bg-amber-100/50 transition-colors"
+                >
+                  <span className="text-[11px] font-bold text-zinc-900 block">インスタで無料GET</span>
+                  <span className="text-[10px] text-zinc-500 block mt-0.5">最新投稿に「チケット」とコメント</span>
+                </a>
+                <a
+                  href="https://store.gofukuyasan.com/view/item/000000007300"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="p-2.5 bg-white border border-amber-200 rounded text-center hover:bg-amber-100/50 transition-colors"
+                >
+                  <span className="text-[11px] font-bold text-zinc-900 block">50回チケット購入</span>
+                  <span className="text-[10px] text-zinc-500 block mt-0.5">注文時全額ポイント還元</span>
+                </a>
+              </div>
+            </div>
+          )}
+
+          {premiumStatusMsg && (
+            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-md flex items-center gap-2 animate-fade-in text-left">
+              <span className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              </span>
+              <p className="text-xs font-bold text-emerald-900">{premiumStatusMsg}</p>
+            </div>
+          )}
+        </div>
+
+        {/* ローディング（選択設定の実況中継付き） */}
+        {loading && (
+          <div className="p-4 bg-zinc-900 border border-zinc-800 rounded-md shadow-2xl flex flex-col gap-2.5 animate-fade-in text-left">
+            <div className="flex items-center gap-2.5">
+              <div className="w-4 h-4 border-2 border-zinc-600 border-t-amber-400 rounded-full animate-spin shrink-0" />
+              <p className="text-xs font-bold text-white tracking-wide">
+                {liveLoadingSteps[loadingStep % liveLoadingSteps.length]}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              <span className="text-[10px] px-2 py-0.5 bg-zinc-800 text-amber-300 rounded-sm font-bold">
+                {currentTasteObj.title}
+              </span>
+              <span className="text-[10px] px-2 py-0.5 bg-zinc-800 text-zinc-200 rounded-sm font-bold">
+                {currentDensityLabel}
+              </span>
+              <span className="text-[10px] px-2 py-0.5 bg-zinc-800 text-zinc-200 rounded-sm font-bold">
+                地色: {baseColorName || 'おまかせ'}
+              </span>
+              <span className="text-[10px] px-2 py-0.5 bg-zinc-800 text-zinc-200 rounded-sm font-bold">
+                サイズ: {currentScaleLabel.split('（')[0]}
+              </span>
+            </div>
+
+            <div className="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-gradient-to-r from-amber-600 to-amber-400 transition-all duration-[3000ms] ease-out"
+                style={{ width: `${Math.min(100, (loadingStep + 1) * 22)}%` }}
+              />
+            </div>
+
+            <div className="text-[10.5px] text-zinc-400 flex justify-between items-center gap-2">
+              <span>{generatingMode === 'flux' ? 'スケッチを描画中' : '高精度で描出中（約10〜15秒）'}</span>
+              <span className="text-amber-400 font-bold animate-pulse">画面を閉じずにお待ちください</span>
+            </div>
+          </div>
+        )}
+
+        {/* こだわり設定（アコーディオン） */}
+        <div ref={advancedSectionRef} className="pt-4 border-t border-zinc-200 scroll-mt-6">
+          <button
+            type="button"
+            onClick={() => setIsAdvancedOpen(!isAdvancedOpen)}
+            className="w-full py-3 px-4 bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 rounded-md text-left transition-all flex items-center justify-between group"
+          >
+            <div className="flex items-center gap-2">
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="shrink-0 text-zinc-700"
+              >
+                <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+                <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+                <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+                <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+                <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
+              </svg>
+              <span className="text-xs font-bold text-zinc-800 group-hover:text-zinc-950">
+                もっと細かく設定する（色・テイスト・サイズ・向き）
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="text-[11px] text-zinc-500 font-medium">{isAdvancedOpen ? '閉じる' : '開く'}</span>
+              <span
+                className={`text-[10px] text-zinc-500 transition-transform duration-200 ${
+                  isAdvancedOpen ? 'rotate-180' : ''
+                }`}
+              >
+                ▼
+              </span>
+            </div>
+          </button>
+
+          {isAdvancedOpen && (
+            <div className="pt-5 space-y-6 animate-fade-in text-left">
+              {/* 図案のテイスト */}
+              <div>
+                <div className="flex justify-between items-baseline mb-2">
+                  <label className="block text-xs font-bold text-zinc-900 tracking-wider">図案のテイスト</label>
+                  <span className="text-[10.5px] text-zinc-500">染織の風合い</span>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {TASTE_MODES.map((tm) => {
+                    const isSelected = currentTaste === tm.id;
+                    return (
+                      <button
+                        key={tm.id}
+                        type="button"
+                        onClick={() => setTasteMode(tm.id)}
+                        className={`p-2.5 rounded-md border text-left transition-all ${
+                          isSelected
+                            ? 'bg-zinc-900 text-white border-zinc-900 shadow-sm ring-1 ring-zinc-900'
+                            : 'bg-white text-zinc-800 border-zinc-200 hover:bg-zinc-50'
+                        }`}
+                      >
+                        <span className="text-xs font-bold block">{tm.title}</span>
+                        <span
+                          className={`text-[10px] block mt-0.5 leading-snug ${
+                            isSelected ? 'text-zinc-300' : 'text-zinc-500'
+                          }`}
+                        >
+                          {tm.desc}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 地色（ベースカラー）＆ 伝統色パレット */}
+              <div className="pt-4 border-t border-zinc-100 relative">
+                <div className="flex flex-wrap justify-between items-baseline gap-2 mb-2">
                   <div>
-                    <div className="flex justify-between items-baseline mb-1.5">
-                      <label className="block text-xs font-bold text-zinc-900 tracking-wider">
-                        図案のテイスト
-                      </label>
-                      <span className="text-[9px] text-zinc-400">染織の風合い</span>
-                    </div>
+                    <label className="block text-xs font-bold text-zinc-900 tracking-wider">地色（ベースカラー）</label>
+                    <p className="text-[10.5px] text-amber-900 font-bold mt-0.5">
+                      選んだ色が布地全体の背景（地色）になります（最大3色）
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowColorPalette(!showColorPalette)}
+                    className="inline-flex items-center gap-1 text-[11px] text-zinc-700 hover:text-zinc-950 font-bold underline transition-colors"
+                  >
+                    <span>
+                      {showColorPalette ? '閉じる' : `伝統色パレット (${TRADITIONAL_COLORS.length}色)`}
+                    </span>
+                  </button>
+                </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                      {TASTE_MODES.map((tm) => {
-                        const isSelected = currentTaste === tm.id;
+                <div className="flex flex-wrap items-center gap-1.5 min-h-[32px]">
+                  {selectedColors.length === 0 ? (
+                    <span className="text-xs text-zinc-400 italic">指定なし（おまかせ調色）</span>
+                  ) : (
+                    <>
+                      {selectedColors.map((col, idx) => (
+                        <span
+                          key={col.name}
+                          onClick={() => handleColorToggle(col)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold border cursor-pointer shadow-sm rounded-sm"
+                          style={{ backgroundColor: col.hex, color: col.isDark ? '#fff' : '#000' }}
+                        >
+                          {idx === 0 ? `【地色】${col.name.split(' ')[0]}` : col.name.split(' ')[0]}
+                          <span className="text-[10px] opacity-75 ml-1">×</span>
+                        </span>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => setSelectedColors([])}
+                        className="text-[11px] text-zinc-500 hover:text-zinc-800 underline ml-1"
+                      >
+                        リセット
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                {showColorPalette && (
+                  <div className="mt-2.5 p-3 bg-zinc-50 border border-zinc-200 animate-fade-in shadow-inner rounded-md">
+                    <div className="max-h-[220px] overflow-y-auto pr-1 scrollbar-thin scrollbar-thumb-zinc-300 grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+                      {TRADITIONAL_COLORS.map((col) => {
+                        const isSelected = selectedColors.some((c) => c.name === col.name);
                         return (
                           <button
-                            key={tm.id}
+                            key={col.name}
                             type="button"
-                            onClick={() => setTasteMode?.(tm.id)}
-                            className={`p-2 rounded border text-left transition-all ${
+                            onClick={() => handleColorToggle(col)}
+                            className={`relative min-h-[42px] p-1.5 flex flex-col justify-end text-left transition-all rounded-sm ${
                               isSelected
-                                ? 'bg-zinc-900 text-white border-zinc-900 shadow-sm ring-1 ring-zinc-900'
-                                : 'bg-white text-zinc-800 border-zinc-200 hover:bg-zinc-50'
+                                ? 'ring-2 ring-zinc-950 scale-95 font-black'
+                                : 'border border-zinc-200/70 shadow-sm hover:scale-[1.02]'
                             }`}
+                            style={{ backgroundColor: col.hex }}
                           >
-                            <span className="text-[11px] font-bold block">{tm.title}</span>
-                            <span className={`text-[8px] block mt-0.5 leading-tight ${isSelected ? 'text-zinc-300' : 'text-zinc-400'}`}>
-                              {tm.desc}
+                            <span
+                              className={`text-[9.5px] font-bold truncate leading-tight flex items-center justify-between ${
+                                col.isDark ? 'text-white' : 'text-zinc-900'
+                              }`}
+                            >
+                              {col.name.split(' ')[0]}
+                              {isSelected && (
+                                <svg
+                                  width="12"
+                                  height="12"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="2.5"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  className="shrink-0"
+                                >
+                                  <polyline points="20 6 9 17 4 12" />
+                                </svg>
+                              )}
                             </span>
                           </button>
                         );
                       })}
                     </div>
                   </div>
+                )}
+              </div>
 
-                  {/* 03. 地色（ベースカラー）＆ 102色パレット */}
-                  <div className="pt-3 border-t border-zinc-100 relative">
-                    <div className="flex justify-between items-baseline mb-1.5">
-                      <div>
-                        <label className="block text-xs font-bold text-zinc-900 tracking-wider">
-                          地色（ベースカラー）
-                        </label>
-                        <p className="text-[9.5px] text-amber-900 font-bold">選んだ色が布地全体の背景（地色）になります</p>
-                      </div>
-                      <button 
-                        type="button" 
-                        onClick={() => setShowColorPalette(!showColorPalette)} 
-                        className="inline-flex items-center gap-1 text-[11px] text-zinc-600 hover:text-zinc-900 font-bold transition-colors"
-                      >
-                        <span>{showColorPalette ? '閉じる' : '伝統色パレット (102色)'}</span>
-                      </button>
-                    </div>
+              {/* 雰囲気・画材をトッピング */}
+              <div className="pt-4 border-t border-zinc-100">
+                <label className="block text-xs font-bold text-zinc-900 tracking-wider mb-2.5">
+                  雰囲気・画材をトッピング（複数選択OK）
+                </label>
 
-                    <div className="flex flex-wrap items-center gap-1.5 min-h-[30px]">
-                      {selectedColors.length === 0 ? ( 
-                        <span className="text-xs text-zinc-400 italic">指定なし（おまかせ調色）</span> 
-                      ) : (
-                        <>
-                          {selectedColors.map((col, idx) => (
-                            <span 
-                              key={col.name} 
-                              onClick={() => handleColorToggle(col)} 
-                              className="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-bold border cursor-pointer shadow-sm relative z-10 rounded-xs" 
-                              style={{ backgroundColor: col.hex, color: col.isDark ? '#fff' : '#000' }}
-                            >
-                              {idx === 0 ? `【地色】${col.name.split(' ')[0]}` : col.name.split(' ')[0]}
-                              <span className="text-[9px] opacity-70 ml-1">×</span>
-                            </span>
-                          ))}
-                          <button 
-                            type="button" 
-                            onClick={() => setSelectedColors([])} 
-                            className="text-[10px] text-zinc-400 hover:text-zinc-700 underline ml-1 relative z-10"
-                          >
-                            リセット
-                          </button>
-                        </>
-                      )}
-                    </div>
-
-                    {showColorPalette && (
-                      <div className="mt-2 p-3 bg-zinc-50 border border-zinc-200 animate-fade-in shadow-inner relative z-50 rounded">
-                        <div className="max-h-[200px] overflow-y-auto pr-1 scrollbar-thin scrollbar-thumb-zinc-200 grid grid-cols-3 sm:grid-cols-6 gap-1.5">
-                          {TRADITIONAL_COLORS.map((col) => {
-                            const isSelected = selectedColors.some((c) => c.name === col.name);
-                            return (
-                              <button 
-                                key={col.name} 
-                                type="button" 
-                                onClick={() => handleColorToggle(col)} 
-                                className={`relative min-h-[40px] p-1.5 flex flex-col justify-end text-left transition-all rounded-xs ${isSelected ? 'ring-2 ring-zinc-950 scale-95 font-black' : 'border border-zinc-200/50 shadow-sm hover:scale-[1.02]'}`} 
-                                style={{ backgroundColor: col.hex }}
-                              >
-                                <span className={`text-[8.5px] font-bold truncate leading-tight flex items-center justify-between ${col.isDark ? 'text-white' : 'text-zinc-900'}`}>
-                                  {col.name.split(' ')[0]}
-                                  {isSelected && <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><polyline points="20 6 9 17 4 12"/></svg>}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* 04. 雰囲気・画材をトッピング */}
-                  <div className="pt-3 border-t border-zinc-100">
-                    <label className="block text-xs font-bold text-zinc-900 tracking-wider mb-2">
-                      雰囲気・画材をトッピング（複数選択OK）
-                    </label>
-                    
-                    <div className="space-y-3">
-                      {TAG_CATEGORIES.map(category => (
-                        <div key={category.category} className="flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-2">
-                          <span className="text-[9.5px] font-bold text-zinc-400 w-22 shrink-0 pt-0.5">{category.category}</span>
-                          <div className="flex flex-wrap gap-1">
-                            {category.tags.map(tag => {
-                              const isSelected = selectedTags.includes(tag);
-                              return (
-                                <button
-                                  key={tag}
-                                  type="button"
-                                  onClick={() => {
-                                    if (isSelected) {
-                                      setSelectedTags(selectedTags.filter(t => t !== tag));
-                                    } else {
-                                      setSelectedTags([...selectedTags, tag]);
-                                    }
-                                  }}
-                                  className={`px-2 py-0.5 text-[9.5px] font-bold rounded-sm transition-all shadow-xs ${
-                                    isSelected 
-                                      ? 'bg-zinc-900 text-white ring-1 ring-zinc-900' 
-                                      : 'bg-white text-zinc-600 border border-zinc-200 hover:bg-zinc-100'
-                                  }`}
-                                >
-                                  {tag}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* 05. 柄のサイズ感 */}
-                  <div className="pt-3 border-t border-zinc-100">
-                    <div className="flex justify-between items-baseline mb-1.5">
-                      <label className="block text-xs font-bold text-zinc-900 tracking-wider">
-                        柄の大きさ（サイズ感）
-                      </label>
-                      <span className="text-[9px] text-zinc-400">40cm反物基準</span>
-                    </div>
-                    <div className="grid grid-cols-3 gap-1.5">
-                      {[
-                        { id: 'small', label: '細かい', desc: '小紋調・密' },
-                        { id: 'medium', label: '普 通', desc: '標準サイズ' },
-                        { id: 'large', label: '大きい', desc: '大胆な大柄' },
-                      ].map((item) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => setPatternScale(item.id as 'small' | 'medium' | 'large')}
-                          className={`py-1.5 px-2 text-center border rounded-sm transition-all shadow-xs flex flex-col items-center justify-center ${
-                            patternScale === item.id
-                              ? 'bg-zinc-900 text-white border-zinc-900 ring-1 ring-zinc-900'
-                              : 'bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50'
-                          }`}
-                        >
-                          <span className="text-[10.5px] font-bold">{item.label}</span>
-                          <span className="text-[8px] opacity-75 mt-0.5">{item.desc}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* 06. 柄の向き・配置（全アイテム共通3択） */}
-                  <div className="pt-3 border-t border-zinc-100">
-                    <div className="flex justify-between items-baseline mb-1.5">
-                      <label className="block text-xs font-bold text-zinc-800 tracking-wider">
-                        柄の向き・配置
-                      </label>
-                      <span className="text-[9.5px] text-zinc-500">
-                        {currentDensityLabel}
+                <div className="space-y-3">
+                  {TAG_CATEGORIES.map((category) => (
+                    <div key={category.category} className="flex flex-col sm:flex-row sm:items-start gap-1.5 sm:gap-3">
+                      <span className="text-[10.5px] font-bold text-zinc-500 sm:w-28 shrink-0 pt-1">
+                        {category.category}
                       </span>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
-                      {[
-                        {
-                          id: '四方柄（天地無用）',
-                          label: '四方柄（天地無用）',
-                          sub: '上下左右ランダム・着物向け',
-                          active: density.includes('四方') || density.includes('天地無用'),
-                        },
-                        {
-                          id: '一方向（上向き）',
-                          label: '一方向（上向き）',
-                          sub: 'すべて上向き整列・帯向け',
-                          active: density.includes('一方向') || density.includes('上向き'),
-                        },
-                        {
-                          id: 'ワンポイント柄（中央主役）',
-                          label: 'ワンポイント柄',
-                          sub: '中央主役・お太鼓/トート向け',
-                          active: density.includes('ワンポイント') || density.includes('お太鼓') || density.includes('額縁') || density.includes('スクエア'),
-                        },
-                      ].map((item) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => setDensity(item.id)}
-                          className={`py-2 px-2 text-center border rounded-sm transition-all shadow-xs flex flex-col items-center justify-center ${
-                            item.active
-                              ? 'bg-zinc-900 text-white border-zinc-900 ring-1 ring-zinc-900'
-                              : 'bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50'
-                          }`}
-                        >
-                          <span className="text-[10.5px] font-black">{item.label}</span>
-                          <span className="text-[8px] opacity-75 mt-0.5">{item.sub}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* 07. 作品名 */}
-                  <div className="pt-3 border-t border-zinc-100">
-                    <label className="block text-xs font-bold text-zinc-800 tracking-wider mb-1">
-                      作品名 <span className="font-normal text-[9.5px] text-zinc-400">（お好みの名前に変更できます）</span>
-                    </label>
-                    <input
-                      type="text"
-                      className="w-full border border-zinc-300 p-2 bg-zinc-50 text-xs sm:text-sm focus:outline-none focus:border-zinc-900 focus:bg-white shadow-xs font-bold rounded"
-                      placeholder="作品名"
-                      value={patternTitle}
-                      onChange={(e) => setPatternTitle(e.target.value)}
-                      disabled={loading}
-                    />
-                  </div>
-
-                </div>
-              )}
-            </div>
-          </>
-        ) : (
-          /* 幾何学モード */
-          <div className="space-y-5 animate-fade-in text-left">
-            <div className={`grid ${geoPatternType === 'plain' ? 'grid-cols-1' : 'grid-cols-2'} gap-3`}>
-              <div>
-                <label className="block text-[11px] font-bold text-zinc-900 mb-1">柄の種類</label>
-                <select 
-                  value={geoPatternType} 
-                  onChange={(e) => setGeoPatternType(e.target.value as any)} 
-                  className="w-full border border-zinc-300 p-2 bg-white text-xs focus:border-zinc-900 focus:outline-none shadow-xs font-bold rounded"
-                >
-                  <option value="plain">無地</option>
-                  <option value="stripe">縞（ストライプ）</option>
-                  <option value="dot">水玉（ドット）</option>
-                  <option value="grid">格子（ラインチェック）</option>
-                  <option value="gingham">ギンガムチェック</option>
-                  <option value="checker">市松（チェッカー）</option>
-                </select>
-              </div>
-              {geoPatternType === 'stripe' && (
-                <div>
-                  <label className="block text-[11px] font-bold text-zinc-900 mb-1">縞の向き</label>
-                  <select 
-                    value={stripeDir} 
-                    onChange={(e) => setStripeDir(e.target.value as 'vertical' | 'horizontal' | 'diagonal')} 
-                    className="w-full border border-zinc-300 p-2 bg-white text-xs focus:border-zinc-900 focus:outline-none shadow-xs rounded"
-                  >
-                    <option value="vertical">縦縞（滝縞）</option>
-                    <option value="horizontal">横縞（ボーダー）</option>
-                    <option value="diagonal">斜め（右上がり）</option>
-                  </select>
-                </div>
-              )}
-              {geoPatternType === 'dot' && (
-                <div>
-                  <label className="block text-[11px] font-bold text-zinc-900 mb-1">配置</label>
-                  <select 
-                    value={dotLayout} 
-                    onChange={(e) => setDotLayout(e.target.value as 'staggered' | 'grid')} 
-                    className="w-full border border-zinc-300 p-2 bg-white text-xs focus:border-zinc-900 focus:outline-none shadow-xs rounded"
-                  >
-                    <option value="staggered">千鳥（互い違い）</option>
-                    <option value="grid">正方格子</option>
-                  </select>
-                </div>
-              )}
-            </div>
-
-            {geoPatternType !== 'plain' && (
-              <div className="space-y-4 pt-3 border-t border-zinc-100">
-                <label className="block text-xs font-bold text-zinc-900">サイズ調整（mm実寸連動）</label>
-                
-                {geoPatternType === 'dot' && (
-                  <>
-                    <div>
-                      <div className="flex justify-between items-end mb-1">
-                        <span className="text-[10px] font-bold text-zinc-500">水玉の大きさ（直径）</span>
-                        <span className="text-xs font-black text-zinc-900">{dotRadius * 2}<span className="text-[9px] font-normal text-zinc-400 ml-0.5">mm</span></span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {category.tags.map((tag) => {
+                          const isSelected = selectedTags.includes(tag);
+                          return (
+                            <button
+                              key={tag}
+                              type="button"
+                              onClick={() => {
+                                if (isSelected) {
+                                  setSelectedTags(selectedTags.filter((t) => t !== tag));
+                                } else {
+                                  setSelectedTags([...selectedTags, tag]);
+                                }
+                              }}
+                              className={`px-2.5 py-1 text-[11px] font-bold rounded transition-all shadow-sm ${
+                                isSelected
+                                  ? 'bg-zinc-900 text-white ring-1 ring-zinc-900'
+                                  : 'bg-white text-zinc-700 border border-zinc-200 hover:bg-zinc-100'
+                              }`}
+                            >
+                              {tag}
+                            </button>
+                          );
+                        })}
                       </div>
-                      <input type="range" min="1" max="50" value={dotRadius} onChange={(e) => setDotRadius(Number(e.target.value))} className="w-full cursor-pointer accent-zinc-900 h-2 bg-zinc-200 rounded-lg appearance-none" />
                     </div>
-                    <div>
-                      <div className="flex justify-between items-end mb-1">
-                        <span className="text-[10px] font-bold text-zinc-500">間隔（余白）</span>
-                        <span className="text-xs font-black text-zinc-900">{gapWidth}<span className="text-[9px] font-normal text-zinc-400 ml-0.5">mm</span></span>
-                      </div>
-                      <input type="range" min="0" max="100" value={gapWidth} onChange={(e) => setGapWidth(Number(e.target.value))} className="w-full cursor-pointer accent-zinc-900 h-2 bg-zinc-200 rounded-lg appearance-none" />
-                    </div>
-                  </>
-                )}
-
-                {geoPatternType === 'checker' && (
-                  <div>
-                    <div className="flex justify-between items-end mb-1">
-                      <span className="text-[10px] font-bold text-zinc-500">市松の大きさ（1マス）</span>
-                      <span className="text-xs font-black text-zinc-900">{lineWidth}<span className="text-[9px] font-normal text-zinc-400 ml-0.5">mm</span></span>
-                    </div>
-                    <input type="range" min="1" max="200" value={lineWidth} onChange={(e) => setLineWidth(Number(e.target.value))} className="w-full cursor-pointer accent-zinc-900 h-2 bg-zinc-200 rounded-lg appearance-none" />
-                  </div>
-                )}
-
-                {(geoPatternType === 'stripe' || geoPatternType === 'grid' || geoPatternType === 'gingham') && (
-                  <>
-                    <div>
-                      <div className="flex justify-between items-end mb-1">
-                        <span className="text-[10px] font-bold text-zinc-500">線の太さ</span>
-                        <span className="text-xs font-black text-zinc-900">{lineWidth}<span className="text-[9px] font-normal text-zinc-400 ml-0.5">mm</span></span>
-                      </div>
-                      <input type="range" min="1" max="100" value={lineWidth} onChange={(e) => setLineWidth(Number(e.target.value))} className="w-full cursor-pointer accent-zinc-900 h-2 bg-zinc-200 rounded-lg appearance-none" />
-                    </div>
-                    <div>
-                      <div className="flex justify-between items-end mb-1">
-                        <span className="text-[10px] font-bold text-zinc-500">間隔（余白）</span>
-                        <span className="text-xs font-black text-zinc-900">{gapWidth}<span className="text-[9px] font-normal text-zinc-400 ml-0.5">mm</span></span>
-                      </div>
-                      <input type="range" min="0" max="200" value={gapWidth} onChange={(e) => setGapWidth(Number(e.target.value))} className="w-full cursor-pointer accent-zinc-900 h-2 bg-zinc-200 rounded-lg appearance-none" />
-                    </div>
-                  </>
-                )}
-              </div>
-            )}
-
-            <div className="pt-3 border-t border-zinc-100 space-y-3">
-              <div className={`grid ${geoPatternType === 'plain' ? 'grid-cols-1' : 'grid-cols-2'} gap-3`}>
-                <div>
-                  <label className="block text-[10px] font-bold text-zinc-900 mb-1">{geoPatternType === 'plain' ? '無地の色' : '地色'}</label>
-                  <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 shrink-0 border border-zinc-300 shadow-inner rounded-xs" style={{ backgroundColor: geoBgColor }} />
-                    <button type="button" onClick={() => setShowGeoPaletteFor(showGeoPaletteFor === 'bg' ? null : 'bg')} className={`flex-1 text-[11px] h-7 font-bold transition-all border shadow-xs rounded ${showGeoPaletteFor === 'bg' ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-600 border-zinc-300'}`}>伝統色</button>
-                  </div>
+                  ))}
                 </div>
-                {geoPatternType !== 'plain' && (
-                  <div>
-                    <label className="block text-[10px] font-bold text-zinc-900 mb-1">柄色</label>
-                    <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 shrink-0 border border-zinc-300 shadow-inner rounded-xs" style={{ backgroundColor: geoPatternColor }} />
-                      <button type="button" onClick={() => setShowGeoPaletteFor(showGeoPaletteFor === 'pattern' ? null : 'pattern')} className={`flex-1 text-[11px] h-7 font-bold transition-all border shadow-xs rounded ${showGeoPaletteFor === 'pattern' ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-600 border-zinc-300'}`}>伝統色</button>
-                    </div>
-                  </div>
-                )}
               </div>
 
-              {showGeoPaletteFor && (
-                <div className="p-3 bg-zinc-50 border border-zinc-200 animate-fade-in shadow-inner rounded">
-                  <div className="flex justify-between items-center mb-2">
-                    <p className="text-[10px] text-zinc-500 font-bold">{showGeoPaletteFor === 'bg' ? (geoPatternType === 'plain' ? '無地の色' : '地色') : '柄色'}を選択：</p>
-                    <button type="button" onClick={() => setShowGeoPaletteFor(null)} className="text-[10px] text-zinc-400 font-bold">閉じる</button>
-                  </div>
-                  <div className="max-h-[180px] overflow-y-auto pr-1 scrollbar-thin scrollbar-thumb-zinc-200">
-                    <div className="grid grid-cols-4 sm:grid-cols-6 gap-1.5">
-                      {TRADITIONAL_COLORS.map((col) => (
-                        <button key={col.name} type="button" onClick={() => { if (showGeoPaletteFor === 'bg') setGeoBgColor(col.hex); if (showGeoPaletteFor === 'pattern') setGeoPatternColor(col.hex); setShowGeoPaletteFor(null); }} className="relative min-h-[38px] p-1 flex flex-col justify-end text-left border border-zinc-300 shadow-xs hover:scale-[1.02] transition-transform rounded-xs" style={{ backgroundColor: col.hex }}>
-                          <span className={`text-[8.5px] font-bold truncate leading-tight ${col.isDark ? 'text-white' : 'text-zinc-900'}`}>{col.name.split(' ')[0]}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+              {/* 柄のサイズ感 */}
+              <div className="pt-4 border-t border-zinc-100">
+                <div className="flex justify-between items-baseline mb-2">
+                  <label className="block text-xs font-bold text-zinc-900 tracking-wider">柄の大きさ（サイズ感）</label>
+                  <span className="text-[10.5px] text-zinc-500">40cm反物基準</span>
                 </div>
-              )}
-            </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { id: 'small', label: '細かい', desc: '小紋調・密' },
+                    { id: 'medium', label: '普 通', desc: '標準サイズ' },
+                    { id: 'large', label: '大きい', desc: '大胆な大柄' },
+                  ].map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setPatternScale(item.id as 'small' | 'medium' | 'large')}
+                      className={`py-2 px-2 text-center border rounded-md transition-all shadow-sm flex flex-col items-center justify-center ${
+                        patternScale === item.id
+                          ? 'bg-zinc-900 text-white border-zinc-900 ring-1 ring-zinc-900'
+                          : 'bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50'
+                      }`}
+                    >
+                      <span className="text-xs font-bold">{item.label}</span>
+                      <span className="text-[10px] opacity-80 mt-0.5">{item.desc}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-            <div className="pt-2">
-              <label className="block text-xs font-bold text-zinc-800 tracking-wider mb-1">
-                作品名
-              </label>
-              <input
-                type="text"
-                className="w-full border border-zinc-300 p-2 bg-zinc-50 text-xs sm:text-sm focus:outline-none focus:border-zinc-900 focus:bg-white shadow-xs font-bold rounded"
-                placeholder="作品名"
-                value={patternTitle}
-                onChange={(e) => setPatternTitle(e.target.value)}
-              />
+              {/* 柄の向き・配置（全アイテム共通3択） */}
+              <div className="pt-4 border-t border-zinc-100">
+                <div className="flex justify-between items-baseline mb-2">
+                  <label className="block text-xs font-bold text-zinc-900 tracking-wider">柄の向き・配置</label>
+                  <span className="text-[10.5px] text-zinc-500">{currentDensityLabel}</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  {[
+                    {
+                      id: '四方柄（天地無用）',
+                      label: '四方柄（天地無用）',
+                      sub: '上下左右ランダム・着物向け',
+                      active: density.includes('四方') || density.includes('天地無用'),
+                    },
+                    {
+                      id: '一方向（上向き）',
+                      label: '一方向（上向き）',
+                      sub: 'すべて上向き整列・帯向け',
+                      active: density.includes('一方向') || density.includes('上向き'),
+                    },
+                    {
+                      id: 'ワンポイント柄（中央主役）',
+                      label: 'ワンポイント柄',
+                      sub: '中央主役・お太鼓/トート向け',
+                      active:
+                        density.includes('ワンポイント') ||
+                        density.includes('お太鼓') ||
+                        density.includes('額縁') ||
+                        density.includes('スクエア'),
+                    },
+                  ].map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setDensity(item.id)}
+                      className={`py-2.5 px-2.5 text-center border rounded-md transition-all shadow-sm flex flex-col items-center justify-center ${
+                        item.active
+                          ? 'bg-zinc-900 text-white border-zinc-900 ring-1 ring-zinc-900'
+                          : 'bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50'
+                      }`}
+                    >
+                      <span className="text-xs font-black">{item.label}</span>
+                      <span className="text-[10px] opacity-80 mt-0.5">{item.sub}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* 作品名 */}
+              <div className="pt-4 border-t border-zinc-100">
+                <label className="block text-xs font-bold text-zinc-900 tracking-wider mb-1.5">
+                  作品名 <span className="font-normal text-[10.5px] text-zinc-500">（お好みの名前に変更できます）</span>
+                </label>
+                <input
+                  type="text"
+                  className="w-full border border-zinc-300 p-2.5 bg-zinc-50 text-sm focus:outline-none focus:border-zinc-900 focus:bg-white shadow-sm font-bold rounded-md"
+                  placeholder="作品名"
+                  value={patternTitle}
+                  onChange={(e) => setPatternTitle(e.target.value)}
+                  disabled={loading}
+                />
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
         {/* 作品・お仕立て注文導線エリア（常時表示） */}
         {imageUrl && (
-          <div className="pt-6 mt-6 border-t-2 border-zinc-950 space-y-4 animate-fade-in bg-zinc-50 -mx-4 sm:-mx-7 lg:-mx-8 px-4 sm:px-7 lg:px-8 pb-6">
-            <h3 className="text-center font-bold text-sm tracking-widest text-zinc-900 pt-2">
+          <div className="pt-6 mt-2 border-t-2 border-zinc-950 space-y-5 animate-fade-in bg-zinc-50 -mx-5 sm:-mx-7 px-5 sm:px-7 pb-6 rounded-b-md">
+            <h3 className="text-center font-black text-sm tracking-widest text-zinc-900 pt-1">
               この図案でお仕立て・保存・シェア
             </h3>
 
             {/* 妄想を現実に */}
-            <div>
-              <a 
-                href="#" 
-                onClick={handleOrderClick} 
-                className="block w-full py-3.5 text-center bg-[#8b1e2a] hover:bg-[#721822] text-white text-[14px] font-black tracking-widest transition-all shadow-xl hover:shadow-2xl hover:scale-[1.01] rounded border border-red-900"
+            <div className="space-y-1.5">
+              <a
+                href="#"
+                onClick={handleOrderClick}
+                className="block w-full py-4 px-3 text-center bg-[#8b1e2a] hover:bg-[#721822] text-white text-sm font-black tracking-wider transition-all shadow-lg hover:shadow-xl hover:scale-[1.01] rounded-md border border-red-900"
               >
                 <div className="flex items-center justify-center gap-2">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-amber-300">
-                    <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="shrink-0 text-amber-300"
+                  >
+                    <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
                   </svg>
                   <span>
                     {itemType === 'tote'
                       ? '妄想を現実に（トートバッグ手作りキットにお仕立て） ＞'
-                      : itemType === 'scarf' 
-                        ? '妄想を現実に（100cm大判ウールスカーフにお仕立て） ＞' 
+                      : itemType === 'scarf'
+                        ? '妄想を現実に（100cm大判ウールスカーフにお仕立て） ＞'
                         : itemType === 'textile'
                           ? '妄想を現実に（オリジナル生地プリントにお仕立て） ＞'
                           : '妄想を現実に（本物の帯・着物にお仕立て） ＞'}
                   </span>
                 </div>
-                <span className="text-[10px] font-medium tracking-wider text-amber-200 mt-0.5 block">
+                <span className="text-[11px] font-medium tracking-wider text-amber-200 mt-1 block">
                   {itemType === 'tote'
                     ? '（単品 5,500円 / 3個セット 9,900円・実質0円対象）'
                     : itemType === 'scarf'
@@ -1527,303 +1639,456 @@ export default function ControlPanel({
                         : '（生地・サイズ・仕立て価格を確認する）'}
                 </span>
               </a>
-              <p className="text-[9.5px] text-zinc-500 text-center leading-relaxed mt-1">
-                ※チケット代（1,100円）は商品購入時に全額ポイント還元（実質0円）されます<br />
+              <p className="text-[10.5px] text-zinc-600 text-center leading-relaxed">
+                ※チケット代（1,100円）は商品購入時に全額ポイント還元（実質0円）されます
+                <br />
                 ※保存した画像から後日いつでもご注文可能です
               </p>
             </div>
 
-            {creationMode === 'ai' && (
-              <button
-                type="button"
-                onClick={() => {
-                  setIsAdvancedOpen(true);
-                  window.scrollTo({ top: 300, behavior: 'smooth' });
-                }}
-                className="w-full py-2.5 px-3 bg-white hover:bg-zinc-100 border border-zinc-300 rounded text-xs font-bold text-zinc-800 flex items-center justify-center gap-1.5 shadow-xs transition-colors"
+            <button
+              type="button"
+              onClick={handleOpenAndScrollToAdvanced}
+              className="w-full py-2.5 px-3 bg-white hover:bg-zinc-100 border border-zinc-300 rounded-md text-xs font-bold text-zinc-800 flex items-center justify-center gap-1.5 shadow-sm transition-colors"
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="shrink-0"
               >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
-                <span>色やサイズを変えてもう一度作る（こだわり設定を開く）</span>
-              </button>
-            )}
+                <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+                <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+                <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+                <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+                <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
+              </svg>
+              <span>色やサイズを変えてもう一度作る（こだわり設定を開く）</span>
+            </button>
 
-            <div className="space-y-3">
+            <div className="space-y-4">
               {/* GALLERY 公開・閲覧導線 */}
-              <div className="bg-white border border-zinc-200 p-4 shadow-sm rounded space-y-3">
+              <div className="bg-white border border-zinc-200 p-4 shadow-sm rounded-md space-y-3 text-left">
                 <div className="flex items-center justify-between">
-                  <p className="text-[11px] font-black text-zinc-900 flex items-center gap-1.5">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                    <span>GALLERY に作品を展示する</span>
-                  </p>
+                  <p className="text-xs font-black text-zinc-900">GALLERY に作品を展示する</p>
                   <a
                     href="/gallery"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-[10px] font-bold tracking-[0.18em] text-zinc-700 hover:text-zinc-950 border-b border-zinc-400 hover:border-zinc-950 pb-0.5 uppercase transition-colors"
+                    className="inline-flex items-center gap-1 text-[10.5px] font-bold tracking-[0.18em] text-zinc-700 hover:text-zinc-950 border-b border-zinc-400 hover:border-zinc-950 pb-0.5 uppercase transition-colors"
                   >
                     <span>GALLERY</span>
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <svg
+                      width="10"
+                      height="10"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
                       <path d="M7 17L17 7" />
                       <path d="M7 7h10v10" />
                     </svg>
                   </a>
                 </div>
-                <div className="space-y-3">
-                  {publishSuccess ? (
-                    <div className="p-3 bg-emerald-50 border border-emerald-200 rounded text-center animate-fade-in">
-                      <p className="text-xs font-bold text-emerald-900 mb-1">GALLERY に展示されました。</p>
-                      <p className="text-[10px] text-emerald-700">素敵な作品をありがとうございます。</p>
+
+                {publishSuccess ? (
+                  <div className="p-3 bg-emerald-50 border border-emerald-200 rounded text-center animate-fade-in">
+                    <p className="text-xs font-bold text-emerald-900 mb-1">GALLERY に展示されました。</p>
+                    <p className="text-[11px] text-emerald-700">素敵な作品をありがとうございます。</p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div>
+                      <label className="block text-[11px] font-bold text-zinc-700 mb-1">作品名（任意）</label>
+                      <input
+                        type="text"
+                        className="w-full border border-zinc-300 p-2 bg-zinc-50 text-xs focus:outline-none focus:border-zinc-900 focus:bg-white rounded"
+                        placeholder="作品名"
+                        value={patternTitle}
+                        onChange={(e) => setPatternTitle(e.target.value)}
+                        disabled={isPublishing}
+                      />
                     </div>
-                  ) : (
-                    <>
-                      <div>
-                        <label className="block text-[10px] font-bold text-zinc-700 mb-1">作品名（任意）</label>
-                        <input
-                          type="text"
-                          className="w-full border border-zinc-300 p-2 bg-zinc-50 text-xs focus:outline-none focus:border-zinc-900 focus:bg-white rounded"
-                          placeholder="作品名"
-                          value={patternTitle}
-                          onChange={(e) => setPatternTitle(e.target.value)}
-                          disabled={isPublishing}
-                        />
-                      </div>
-                      <div>
-                        <div className="flex items-center justify-between mb-1">
-                          <label className="block text-[10px] font-bold text-zinc-700">Instagram / X のアカウント名（任意）</label>
-                          <div className="inline-flex rounded border border-zinc-300 overflow-hidden">
-                            <button
-                              type="button"
-                              onClick={() => setGallerySns('instagram')}
-                              disabled={isPublishing}
-                              className={`px-2 py-0.5 text-[9.5px] font-bold transition-colors ${
-                                gallerySns === 'instagram'
-                                  ? 'bg-zinc-900 text-white'
-                                  : 'bg-white text-zinc-600 hover:bg-zinc-100'
-                              }`}
-                            >
-                              Instagram
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setGallerySns('x')}
-                              disabled={isPublishing}
-                              className={`px-2 py-0.5 text-[9.5px] font-bold transition-colors border-l border-zinc-300 ${
-                                gallerySns === 'x'
-                                  ? 'bg-zinc-900 text-white'
-                                  : 'bg-white text-zinc-600 hover:bg-zinc-100'
-                              }`}
-                            >
-                              X (Twitter)
-                            </button>
-                          </div>
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-1.5 mb-1">
+                        <label className="block text-[11px] font-bold text-zinc-700">
+                          Instagram / X のアカウント名（任意）
+                        </label>
+                        <div className="inline-flex rounded border border-zinc-300 overflow-hidden">
+                          <button
+                            type="button"
+                            onClick={() => setGallerySns('instagram')}
+                            disabled={isPublishing}
+                            className={`px-2.5 py-0.5 text-[10px] font-bold transition-colors ${
+                              gallerySns === 'instagram'
+                                ? 'bg-zinc-900 text-white'
+                                : 'bg-white text-zinc-600 hover:bg-zinc-100'
+                            }`}
+                          >
+                            Instagram
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setGallerySns('x')}
+                            disabled={isPublishing}
+                            className={`px-2.5 py-0.5 text-[10px] font-bold transition-colors border-l border-zinc-300 ${
+                              gallerySns === 'x'
+                                ? 'bg-zinc-900 text-white'
+                                : 'bg-white text-zinc-600 hover:bg-zinc-100'
+                            }`}
+                          >
+                            X (Twitter)
+                          </button>
                         </div>
-                        <input
-                          type="text"
-                          className="w-full border border-zinc-300 p-2 bg-zinc-50 text-xs focus:outline-none focus:border-zinc-900 focus:bg-white rounded"
-                          placeholder={gallerySns === 'instagram' ? '例: @shirone_ga（Instagramへのリンクになります）' : '例: @shirone_ga（Xへのリンクになります）'}
-                          value={galleryAuthor}
-                          onChange={(e) => setGalleryAuthor(e.target.value)}
-                          disabled={isPublishing}
-                        />
-                        <p className="text-[9px] text-zinc-400 mt-1">
-                          ※入力したアカウント名のみ、ギャラリー上でプロフィールへリンクされます
-                        </p>
                       </div>
-                      <label className="flex items-start gap-2 cursor-pointer select-none mt-2">
-                        <input 
-                          type="checkbox" 
-                          checked={publishToGallery} 
-                          onChange={(e) => setPublishToGallery(e.target.checked)} 
-                          className="mt-0.5 h-3.5 w-3.5 border-zinc-300 text-zinc-900 focus:ring-zinc-900 transition-colors cursor-pointer shrink-0" 
-                          disabled={isPublishing}
-                        />
-                        <span className="text-[9.5px] text-zinc-600 leading-tight">
-                          ギャラリーへの掲載と、ゴフクヤサン公式SNSでの紹介（リポスト・投稿）に同意する
-                        </span>
-                      </label>
-                      <button 
-                        type="button" 
-                        onClick={handlePublishToGallery}
-                        disabled={!publishToGallery || isPublishing}
-                        className={`w-full py-2.5 text-[11px] font-bold transition-all rounded shadow-sm flex items-center justify-center gap-1.5 ${
-                          !publishToGallery 
-                            ? 'bg-zinc-100 text-zinc-400 border border-zinc-200 cursor-not-allowed'
-                            : 'bg-zinc-900 hover:bg-black text-white border border-zinc-950 active:scale-[0.99]'
-                        }`}
-                      >
-                        {isPublishing ? '保存しています...' : 'ギャラリーに公開して保存する'}
-                      </button>
-                    </>
-                  )}
-                </div>
+                      <input
+                        type="text"
+                        className="w-full border border-zinc-300 p-2 bg-zinc-50 text-xs focus:outline-none focus:border-zinc-900 focus:bg-white rounded"
+                        placeholder={
+                          gallerySns === 'instagram'
+                            ? '例: @shirone_ga（Instagramへのリンクになります）'
+                            : '例: @shirone_ga（Xへのリンクになります）'
+                        }
+                        value={galleryAuthor}
+                        onChange={(e) => setGalleryAuthor(e.target.value)}
+                        disabled={isPublishing}
+                      />
+                      <p className="text-[10px] text-zinc-500 mt-1">
+                        ※入力したアカウント名のみ、ギャラリー上でプロフィールへリンクされます
+                      </p>
+                    </div>
+                    <label className="flex items-start gap-2 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={publishToGallery}
+                        onChange={(e) => setPublishToGallery(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 border-zinc-300 text-zinc-900 focus:ring-zinc-900 transition-colors cursor-pointer shrink-0 rounded"
+                        disabled={isPublishing}
+                      />
+                      <span className="text-[10.5px] text-zinc-600 leading-relaxed">
+                        ギャラリーへの掲載と、ゴフクヤサン公式SNSでの紹介（リポスト・投稿）に同意する
+                      </span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={handlePublishToGallery}
+                      disabled={!publishToGallery || isPublishing}
+                      className={`w-full py-2.5 text-xs font-bold transition-all rounded shadow-sm flex items-center justify-center gap-1.5 ${
+                        !publishToGallery
+                          ? 'bg-zinc-100 text-zinc-400 border border-zinc-200 cursor-not-allowed'
+                          : 'bg-zinc-900 hover:bg-black text-white border border-zinc-950 active:scale-[0.99]'
+                      }`}
+                    >
+                      {isPublishing ? '保存しています...' : 'ギャラリーに公開して保存する'}
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div>
-                <button 
-                  type="button" 
-                  onClick={handleDownloadOriginal} 
-                  className="w-full py-3 text-center border border-zinc-300 bg-white hover:border-zinc-950 hover:bg-zinc-100 text-zinc-800 text-xs font-bold tracking-widest transition-all flex items-center justify-center gap-2 shadow-xs rounded"
+                <button
+                  type="button"
+                  onClick={handleDownloadOriginal}
+                  className="w-full py-3 text-center border border-zinc-300 bg-white hover:border-zinc-950 hover:bg-zinc-100 text-zinc-800 text-xs font-bold tracking-wider transition-all flex items-center justify-center gap-2 shadow-sm rounded-md"
                 >
-                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                  この作品の原画データ（40cm角）を手元に残す
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="15"
+                    height="15"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                  </svg>
+                  <span>この作品の原画データ（40cm角）を手元に残す</span>
                 </button>
-                <p className="text-[9.5px] text-zinc-500 text-center leading-normal mt-1">
+                <p className="text-[10.5px] text-zinc-500 text-center leading-normal mt-1.5">
                   気に入った柄は保存しておけば、あとからいつでも注文できます。
                 </p>
               </div>
 
               {/* SNSシェア */}
-              <div className="pt-2 pb-1 border-t border-zinc-200">
-                <p className="text-[10px] font-bold text-zinc-500 tracking-wider uppercase mb-1.5 text-center">この作品をSNSでお披露目する</p>
-                
+              <div className="pt-3 border-t border-zinc-200">
+                <p className="text-[11px] font-bold text-zinc-600 tracking-wider mb-2 text-center">
+                  この作品をSNSでお披露目する
+                </p>
+
                 <div className="grid grid-cols-5 gap-1.5">
-                  <button type="button" onClick={shareToX} className="flex flex-col items-center justify-center py-2 px-1 bg-white border border-zinc-300 rounded hover:bg-zinc-950 hover:text-white hover:border-zinc-950 transition-all shadow-xs group" title="Xでポスト">
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" className="transition-transform group-hover:scale-110">
-                      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                  <button
+                    type="button"
+                    onClick={shareToX}
+                    className="flex flex-col items-center justify-center py-2.5 px-1 bg-white border border-zinc-300 rounded hover:bg-zinc-950 hover:text-white hover:border-zinc-950 transition-all shadow-sm group"
+                    title="Xでポスト"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="15"
+                      height="15"
+                      fill="currentColor"
+                      className="transition-transform group-hover:scale-110"
+                    >
+                      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
                     </svg>
-                    <span className="text-[8.5px] font-bold mt-1 tracking-tighter">X</span>
+                    <span className="text-[9.5px] font-bold mt-1 tracking-tight">X</span>
                   </button>
 
-                  <button type="button" onClick={shareToThreads} className="flex flex-col items-center justify-center py-2 px-1 bg-white border border-zinc-300 rounded hover:bg-zinc-950 hover:text-white hover:border-zinc-950 transition-all shadow-xs group" title="Threadsでポスト">
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" className="transition-transform group-hover:scale-110">
-                      <path d="M12.186 24C5.467 24 0 18.533 0 11.814 0 5.094 5.467 0 12.186 0c6.72 0 12.186 5.094 12.186 11.814 0 2.253-.615 4.417-1.78 6.257l-1.92-1.22c.905-1.43 1.38-3.11 1.38-4.863 0-5.467-4.44-9.5-9.866-9.5-5.426 0-9.866 4.44-9.866 9.866 0 5.427 4.44 9.867 9.866 9.867 3.52 0 6.64-1.854 8.36-4.96l1.986 1.1c-2.226 4.013-6.24 6.406-10.74 6.406z"/>
-                      <path d="M12.186 17.5c-3.14 0-5.694-2.553-5.694-5.693 0-3.14 2.554-5.694 5.694-5.694 3.14 0 5.693 2.554 5.693 5.694 0 .693-.56 1.253-1.253 1.253-.694 0-1.254-.56-1.254-1.253 0-1.76-1.433-3.194-3.193-3.194-1.76 0-3.194 1.434-3.194 3.194 0 1.76 1.434 3.193 3.194 3.194 1.053 0 1.986-.52 2.56-1.306.493.533 1.2 1.306 2.066 1.306 1.96 0 3.547-1.587 3.547-3.547 0-4.32-3.507-7.827-7.827-7.827-4.32 0-7.827 3.507-7.827 7.827 0 4.32 3.507 7.827 7.827 7.827 2.373 0 4.547-1.067 6.013-2.773l1.84 1.333C20.693 20.307 17.973 21.667 15 21.667c-.933 0-1.88-.134-2.814-.414z"/>
+                  <button
+                    type="button"
+                    onClick={shareToThreads}
+                    className="flex flex-col items-center justify-center py-2.5 px-1 bg-white border border-zinc-300 rounded hover:bg-zinc-950 hover:text-white hover:border-zinc-950 transition-all shadow-sm group"
+                    title="Threadsでポスト"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="15"
+                      height="15"
+                      fill="currentColor"
+                      className="transition-transform group-hover:scale-110"
+                    >
+                      <path d="M12.186 24C5.467 24 0 18.533 0 11.814 0 5.094 5.467 0 12.186 0c6.72 0 12.186 5.094 12.186 11.814 0 2.253-.615 4.417-1.78 6.257l-1.92-1.22c.905-1.43 1.38-3.11 1.38-4.863 0-5.467-4.44-9.5-9.866-9.5-5.426 0-9.866 4.44-9.866 9.866 0 5.427 4.44 9.867 9.866 9.867 3.52 0 6.64-1.854 8.36-4.96l1.986 1.1c-2.226 4.013-6.24 6.406-10.74 6.406z" />
+                      <path d="M12.186 17.5c-3.14 0-5.694-2.553-5.694-5.693 0-3.14 2.554-5.694 5.694-5.694 3.14 0 5.693 2.554 5.693 5.694 0 .693-.56 1.253-1.253 1.253-.694 0-1.254-.56-1.254-1.253 0-1.76-1.433-3.194-3.193-3.194-1.76 0-3.194 1.434-3.194 3.194 0 1.76 1.434 3.193 3.194 3.194 1.053 0 1.986-.52 2.56-1.306.493.533 1.2 1.306 2.066 1.306 1.96 0 3.547-1.587 3.547-3.547 0-4.32-3.507-7.827-7.827-7.827-4.32 0-7.827 3.507-7.827 7.827 0 4.32 3.507 7.827 7.827 7.827 2.373 0 4.547-1.067 6.013-2.773l1.84 1.333C20.693 20.307 17.973 21.667 15 21.667c-.933 0-1.88-.134-2.814-.414z" />
                     </svg>
-                    <span className="text-[8.5px] font-bold mt-1 tracking-tighter">Threads</span>
+                    <span className="text-[9.5px] font-bold mt-1 tracking-tight">Threads</span>
                   </button>
 
-                  <button type="button" onClick={shareToInstagram} className="flex flex-col items-center justify-center py-2 px-1 bg-white border border-zinc-300 rounded hover:bg-zinc-950 hover:text-white hover:border-zinc-950 transition-all shadow-xs group" title="Instagram用テキストをコピーして開く">
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="transition-transform group-hover:scale-110">
-                      <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
-                      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
-                      <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+                  <button
+                    type="button"
+                    onClick={shareToInstagram}
+                    className="flex flex-col items-center justify-center py-2.5 px-1 bg-white border border-zinc-300 rounded hover:bg-zinc-950 hover:text-white hover:border-zinc-950 transition-all shadow-sm group"
+                    title="Instagram用テキストをコピーして開く"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="15"
+                      height="15"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="transition-transform group-hover:scale-110"
+                    >
+                      <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                      <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
                     </svg>
-                    <span className="text-[8.5px] font-bold mt-1 tracking-tighter">Instagram</span>
+                    <span className="text-[9.5px] font-bold mt-1 tracking-tight">Instagram</span>
                   </button>
 
-                  <button type="button" onClick={shareToPinterest} className="flex flex-col items-center justify-center py-2 px-1 bg-white border border-zinc-300 rounded text-[#E60023] hover:bg-[#E60023] hover:text-white hover:border-[#E60023] transition-all shadow-xs group" title="Pinterestにピン留め">
-                    <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" className="transition-transform group-hover:scale-110">
-                      <path d="M12.017 0C5.396 0 .029 5.367.029 11.987c0 5.079 3.158 9.417 7.618 11.162-.105-.949-.199-2.403.041-3.439.219-.937 1.406-5.957 1.406-5.957s-.359-.72-.359-1.781c0-1.663.967-2.911 2.168-2.911 1.024 0 1.518.769 1.518 1.69 0 1.029-.655 2.568-.994 3.995-.283 1.194.599 2.169 1.777 2.169 2.133 0 3.772-2.249 3.772-5.495 0-2.873-2.064-4.882-5.012-4.882-3.414 0-5.418 2.561-5.418 5.207 0 1.031.397 2.138.893 2.738a.36.36 0 0 1 .083.345l-.333 1.36c-.053.22-.174.267-.402.161-1.499-.698-2.436-2.889-2.436-4.649 0-3.785 2.75-7.262 7.929-7.262 4.163 0 7.398 2.967 7.398 6.931 0 4.136-2.607 7.464-6.227 7.464-1.216 0-2.359-.631-2.75-1.378l-.748 2.853c-.271 1.043-1.002 2.35-1.492 3.146 1.124.347 2.317.535 3.554.535 6.627 0 12.004-5.367 12.004-11.987C24.02 5.367 18.644 0 12.017 0z"/>
+                  <button
+                    type="button"
+                    onClick={shareToPinterest}
+                    className="flex flex-col items-center justify-center py-2.5 px-1 bg-white border border-zinc-300 rounded text-[#E60023] hover:bg-[#E60023] hover:text-white hover:border-[#E60023] transition-all shadow-sm group"
+                    title="Pinterestにピン留め"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="15"
+                      height="15"
+                      fill="currentColor"
+                      className="transition-transform group-hover:scale-110"
+                    >
+                      <path d="M12.017 0C5.396 0 .029 5.367.029 11.987c0 5.079 3.158 9.417 7.618 11.162-.105-.949-.199-2.403.041-3.439.219-.937 1.406-5.957 1.406-5.957s-.359-.72-.359-1.781c0-1.663.967-2.911 2.168-2.911 1.024 0 1.518.769 1.518 1.69 0 1.029-.655 2.568-.994 3.995-.283 1.194.599 2.169 1.777 2.169 2.133 0 3.772-2.249 3.772-5.495 0-2.873-2.064-4.882-5.012-4.882-3.414 0-5.418 2.561-5.418 5.207 0 1.031.397 2.138.893 2.738a.36.36 0 0 1 .083.345l-.333 1.36c-.053.22-.174.267-.402.161-1.499-.698-2.436-2.889-2.436-4.649 0-3.785 2.75-7.262 7.929-7.262 4.163 0 7.398 2.967 7.398 6.931 0 4.136-2.607 7.464-6.227 7.464-1.216 0-2.359-.631-2.75-1.378l-.748 2.853c-.271 1.043-1.002 2.35-1.492 3.146 1.124.347 2.317.535 3.554.535 6.627 0 12.004-5.367 12.004-11.987C24.02 5.367 18.644 0 12.017 0z" />
                     </svg>
-                    <span className="text-[8.5px] font-bold mt-1 tracking-tighter text-zinc-800 group-hover:text-white">Pinterest</span>
+                    <span className="text-[9.5px] font-bold mt-1 tracking-tight text-zinc-800 group-hover:text-white">
+                      Pinterest
+                    </span>
                   </button>
 
-                  <button type="button" onClick={shareToFacebook} className="flex flex-col items-center justify-center py-2 px-1 bg-white border border-zinc-300 rounded hover:bg-zinc-950 hover:text-white hover:border-zinc-950 transition-all shadow-xs group" title="Facebookでシェア">
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" className="transition-transform group-hover:scale-110">
-                      <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                  <button
+                    type="button"
+                    onClick={shareToFacebook}
+                    className="flex flex-col items-center justify-center py-2.5 px-1 bg-white border border-zinc-300 rounded hover:bg-zinc-950 hover:text-white hover:border-zinc-950 transition-all shadow-sm group"
+                    title="Facebookでシェア"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="15"
+                      height="15"
+                      fill="currentColor"
+                      className="transition-transform group-hover:scale-110"
+                    >
+                      <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
                     </svg>
-                    <span className="text-[8.5px] font-bold mt-1 tracking-tighter">Facebook</span>
+                    <span className="text-[9.5px] font-bold mt-1 tracking-tight">Facebook</span>
                   </button>
                 </div>
               </div>
 
               {primaryMotif && (
-                <div className="mt-4 p-3.5 bg-zinc-100 border border-zinc-200 shadow-inner rounded text-center animate-fade-in">
-                  <p className="text-[10.5px] font-bold text-zinc-700 mb-1 leading-relaxed">
-                    <span className="text-[9px] text-zinc-500 block mb-0.5">【 寄り道のご案内 】</span>
-                    お客様、もしかして『<span className="text-zinc-950 font-black text-xs">{primaryMotif}</span>』に<br/>目がありませんね？
+                <div className="p-4 bg-zinc-100 border border-zinc-200 shadow-inner rounded-md text-center animate-fade-in">
+                  <p className="text-[11px] font-bold text-zinc-700 mb-1.5 leading-relaxed">
+                    <span className="text-[10px] text-zinc-500 block mb-0.5">【 寄り道のご案内 】</span>
+                    お客様、もしかして『<span className="text-zinc-950 font-black text-xs">{primaryMotif}</span>』に
+                    <br />
+                    目がありませんね？
                   </p>
-                  <p className="text-[8.5px] text-zinc-500 mb-3 leading-relaxed px-2">
-                    妄想図案もいいですが……実はゴフクヤサンにも、<br/>自慢の『{primaryMotif}』アイテムがたくさんスタンバイしています。
+                  <p className="text-[10px] text-zinc-600 mb-3 leading-relaxed">
+                    妄想図案もいいですが……実はゴフクヤサンにも、
+                    <br />
+                    自慢の『{primaryMotif}』アイテムがたくさんスタンバイしています。
                   </p>
-                  <a 
-                    href={makeshopSearchUrl} 
-                    target="_blank" 
-                    rel="noopener noreferrer" 
-                    className="inline-block w-full py-2.5 bg-white border border-zinc-300 text-zinc-800 text-[9.5px] font-bold tracking-widest hover:bg-zinc-950 hover:text-white hover:border-zinc-950 transition-colors shadow-xs rounded"
+                  <a
+                    href={makeshopSearchUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block w-full py-2.5 px-2 bg-white border border-zinc-300 text-zinc-800 text-[11px] font-bold tracking-wider hover:bg-zinc-950 hover:text-white hover:border-zinc-950 transition-colors shadow-sm rounded"
                   >
                     ゴフクヤサンの「{primaryMotif}」コレクションを覗く（無料） →
                   </a>
                 </div>
               )}
+
+              {/* 姉妹サイト「イロラボ」への控えめな誘導リンク */}
+              <div className="pt-3 border-t border-zinc-200 text-center">
+                <a
+                  href={IROLAB_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-1 text-[11px] text-zinc-500 hover:text-zinc-900 underline decoration-zinc-300 hover:decoration-zinc-900 transition-colors"
+                >
+                  <span>色無地・格子・水玉・縞などの柄カスタムは姉妹サイト「{IROLAB_NAME}」へ移行しました</span>
+                  <svg
+                    width="11"
+                    height="11"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="shrink-0"
+                  >
+                    <path d="M7 17L17 7" />
+                    <path d="M7 7h10v10" />
+                  </svg>
+                </a>
+              </div>
             </div>
           </div>
         )}
       </div>
 
       {/* 写真を参照に図案を作る：著作権・版権確認ポップアップ（Portalで最前面に描画） */}
-      {mounted && refModalOpen && createPortal(
-        <div
-          className="fixed inset-0 z-[99999] bg-zinc-950/70 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
-          onClick={() => setRefModalOpen(false)}
-        >
+      {mounted &&
+        refModalOpen &&
+        createPortal(
           <div
-            className="bg-white rounded-md shadow-2xl w-full max-w-md overflow-hidden border border-zinc-300 text-left"
-            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label="写真を参照に図案を作る（著作権・権利確認）"
+            className="fixed inset-0 z-[99999] bg-zinc-950/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in"
+            onClick={() => setRefModalOpen(false)}
           >
-            <div className="bg-zinc-900 px-4 py-3 flex items-center justify-between">
-              <h4 className="text-xs font-black text-white tracking-wider flex items-center gap-1.5">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-amber-400 shrink-0">
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                </svg>
-                <span>写真を参照に図案を作る（著作権・権利確認）</span>
-              </h4>
-              <button
-                type="button"
-                onClick={() => setRefModalOpen(false)}
-                className="text-zinc-400 hover:text-white text-xs font-bold"
-              >
-                閉じる
-              </button>
-            </div>
-
-            <div className="p-4 sm:p-5 space-y-4">
-              {refPreviewDataUrl && (
-                <div className="flex items-center gap-3 p-2.5 bg-zinc-50 border border-zinc-200 rounded">
-                  <img src={refPreviewDataUrl} alt="" className="w-14 h-14 object-cover rounded border border-zinc-300 shrink-0" />
-                  <div className="text-[10.5px] text-zinc-600 leading-relaxed">
-                    <p className="font-bold text-zinc-900">この写真を参照画像としてセットします</p>
-                    <p className="text-[9.5px] text-zinc-500 mt-0.5">
-                      同意してセット後、通常のテーマ入力欄や色・配置設定と組み合わせて生成できます（チケット1回消費）。
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {/* 著作権・版権に対する注意事項 */}
-              <div className="p-3 bg-zinc-50 border border-zinc-200 rounded space-y-1.5 text-[10px] text-zinc-600 leading-relaxed">
-                <p className="font-black text-zinc-900">【著作権・版権に関するご注意】</p>
-                <ul className="list-disc pl-4 space-y-1">
-                  <li>アニメ・漫画・ゲーム等の既存キャラクター、著名人の肖像、ブランドロゴ・商標など、第三者の著作権・版権・肖像権を侵害する画像の利用は固く禁止いたします。</li>
-                  <li>本機能は写真の構図・配色・雰囲気を参照し、着物・帯向けのオリジナル図案としてAIが再構築するものです。</li>
-                  <li>お仕立てへ進むデータは製作前にスタッフが必ず目視確認を行い、権利侵害の恐れがある場合は製作をお断りいたします。</li>
-                </ul>
-              </div>
-
-              <label className="flex items-start gap-2 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={refModalAgreed}
-                  onChange={(e) => setRefModalAgreed(e.target.checked)}
-                  className="mt-0.5 h-3.5 w-3.5 border-zinc-300 text-zinc-900 focus:ring-zinc-900 shrink-0"
-                />
-                <span className="text-[10px] font-bold text-zinc-800 leading-tight">
-                  上記の著作権・版権に関する注意事項を確認し、同意します
-                </span>
-              </label>
-
-              <div className="flex gap-2 pt-1">
+            <div
+              className="bg-white rounded-md shadow-2xl w-full max-w-md overflow-hidden border border-zinc-300 text-left"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="bg-zinc-900 px-4 py-3 flex items-center justify-between">
+                <h4 className="text-xs font-black text-white tracking-wider flex items-center gap-1.5">
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="text-amber-400 shrink-0"
+                  >
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                  </svg>
+                  <span>写真を参照に図案を作る（著作権・権利確認）</span>
+                </h4>
                 <button
                   type="button"
                   onClick={() => setRefModalOpen(false)}
-                  className="flex-1 py-2.5 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-xs font-bold rounded transition-colors"
+                  className="text-zinc-300 hover:text-white text-xs font-bold"
                 >
-                  キャンセル
-                </button>
-                <button
-                  type="button"
-                  onClick={handleConfirmReferenceModal}
-                  disabled={!refModalAgreed}
-                  className="flex-[2] py-2.5 bg-zinc-900 hover:bg-black disabled:bg-zinc-300 disabled:text-zinc-500 text-white text-xs font-black rounded shadow transition-all"
-                >
-                  同意して写真をセットする
+                  閉じる
                 </button>
               </div>
+
+              <div className="p-5 space-y-4">
+                {refPreviewDataUrl && (
+                  <div className="flex items-center gap-3 p-3 bg-zinc-50 border border-zinc-200 rounded">
+                    <img
+                      src={refPreviewDataUrl}
+                      alt=""
+                      className="w-14 h-14 object-cover rounded border border-zinc-300 shrink-0"
+                    />
+                    <div className="text-[11px] text-zinc-600 leading-relaxed">
+                      <p className="font-bold text-zinc-900">この写真を参照画像としてセットします</p>
+                      <p className="text-[10.5px] text-zinc-500 mt-0.5">
+                        同意してセット後、通常のテーマ入力欄や色・配置設定と組み合わせて生成できます（チケット1回消費）。
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                <div className="p-3.5 bg-zinc-50 border border-zinc-200 rounded space-y-1.5 text-[11px] text-zinc-600 leading-relaxed">
+                  <p className="font-black text-zinc-900">【著作権・版権に関するご注意】</p>
+                  <ul className="list-disc pl-4 space-y-1">
+                    <li>
+                      アニメ・漫画・ゲーム等の既存キャラクター、著名人の肖像、ブランドロゴ・商標など、第三者の著作権・版権・肖像権を侵害する画像の利用は固く禁止いたします。
+                    </li>
+                    <li>
+                      本機能は写真の構図・配色・雰囲気を参照し、着物・帯向けのオリジナル図案としてAIが再構築するものです。
+                    </li>
+                    <li>
+                      お仕立てへ進むデータは製作前にスタッフが必ず目視確認を行い、権利侵害の恐れがある場合は製作をお断りいたします。
+                    </li>
+                  </ul>
+                </div>
+
+                <label className="flex items-start gap-2 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={refModalAgreed}
+                    onChange={(e) => setRefModalAgreed(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 border-zinc-300 text-zinc-900 focus:ring-zinc-900 shrink-0 rounded"
+                  />
+                  <span className="text-[11px] font-bold text-zinc-800 leading-snug">
+                    上記の著作権・版権に関する注意事項を確認し、同意します
+                  </span>
+                </label>
+
+                <div className="flex gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setRefModalOpen(false)}
+                    className="flex-1 py-2.5 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-xs font-bold rounded transition-colors"
+                  >
+                    キャンセル
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleConfirmReferenceModal}
+                    disabled={!refModalAgreed}
+                    className="flex-[2] py-2.5 bg-zinc-900 hover:bg-black disabled:bg-zinc-300 disabled:text-zinc-500 text-white text-xs font-black rounded shadow transition-all"
+                  >
+                    同意して写真をセットする
+                  </button>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>,
-        document.body
-      )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
