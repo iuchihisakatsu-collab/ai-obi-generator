@@ -1,15 +1,19 @@
 // app/lib/orders/types.ts
 
-export type PlatformType = 'makeshop' | 'shopify';
+export type OrderItemType =
+  | 'hanhaba'
+  | 'kyobukuro'
+  | 'kimono'
+  | 'scarf'
+  | 'tote'
+  | 'textile';
 
 export interface OrderPayload {
   title: string;
   serialNumber: string;
   imageUrl: string;
-  itemType: 'hanhaba' | 'kyobukuro' | 'kimono' | 'scarf';
-  creationMode: 'ai' | 'geometric';
-  vendor?: string;
-  designFee?: number;
+  itemType: OrderItemType;
+  handleColor?: string;
 }
 
 export interface OrderResult {
