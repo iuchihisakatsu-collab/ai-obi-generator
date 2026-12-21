@@ -1,4 +1,8 @@
-// lib/constants.ts
+// app/lib/constants.ts
+
+// ★ 姉妹サイト「イロラボ」のURLが確定したら、ここを1か所変更するだけで全画面に反映されます
+export const IROLAB_NAME = 'イロラボ（色の実験室）';
+export const IROLAB_URL = 'https://YOUR-IROLAB-URL-HERE.example.com';
 
 export const MAX_GENERATIONS_PER_DAY = 1;
 
@@ -101,7 +105,7 @@ export const TRADITIONAL_COLORS = [
   { name: '瑠璃 (るり)', text: '鮮やかなロイヤルブルー地', hex: '#1e50a2', isDark: true },
   { name: '群青 (ぐんじょう)', text: '鮮やかなウルトラマリン地', hex: '#4c6cb3', isDark: true },
   { name: '藍色 (あい)', text: '深いネイビー・藍地', hex: '#163b5c', isDark: true },
-  { name: '紺青 (conjou)', text: '深みのあるダークネイビー地', hex: '#192f60', isDark: true },
+  { name: '紺青 (こんじょう)', text: '深みのあるダークネイビー地', hex: '#192f60', isDark: true },
   { name: '鉄紺 (てっこん)', text: '極めて暗い紫みの紺地', hex: '#17184b', isDark: true },
   { name: '納戸 (なんど)', text: '深みのあるティールブルー地', hex: '#004055', isDark: true },
   { name: '碧色 (へきしょく)', text: '神秘的なピーコックブルー地', hex: '#007380', isDark: true },
@@ -126,14 +130,6 @@ export const TRADITIONAL_COLORS = [
   { name: '栗色 (くりいろ)', hex: '#762f07', text: '深みのあるマロンブラウン地', isDark: true },
   { name: '焦茶 (こげちゃ)', hex: '#693b32', text: '深いダークブラウン・チョコレート地', isDark: true },
 ];
-
-export interface CategoryItem {
-  label: string;
-  id: string; 
-}
-
-export const TAG_CATEGORIES: { title: string; items: CategoryItem[] }[] = [];
-export const ALL_CATEGORIES = [];
 
 export const LOADING_STEPS = [
   '思い描いた意匠から、図案のアイデアを練り上げています...',
